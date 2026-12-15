@@ -1,0 +1,137 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Superfícies */
+    --background: 44 46% 94%;        /* cream #F7F3E9 */
+    --foreground: 150 27% 19%;       /* forest #233D32 */
+    --card: 50 100% 99%;             /* paper #FFFEFA */
+    --card-foreground: 150 27% 19%;
+    --popover: 50 100% 99%;
+    --popover-foreground: 150 27% 19%;
+    --primary: 150 27% 19%;
+    --primary-foreground: 44 46% 94%;
+    --secondary: 150 23% 28%;        /* #385A49 */
+    --secondary-foreground: 44 46% 94%;
+    --muted: 44 30% 90%;
+    --muted-foreground: 60 4% 46%;   /* ash #77776F */
+    --accent: 40 42% 59%;            /* gold #C4A66A */
+    --accent-foreground: 150 27% 19%;
+    --destructive: 0 55% 44%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 44 22% 86%;
+    --input: 44 22% 86%;
+    --ring: 40 42% 59%;
+    --radius: 0.875rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-serif text-forest;
+    font-variation-settings: 'SOFT' 0, 'WONK' 0;
+  }
+
+  ::selection {
+    @apply bg-gold/30 text-forest;
+  }
+
+  /* Foco visível e consistente — acessibilidade */
+  :focus-visible {
+    @apply outline-none ring-2 ring-gold ring-offset-2 ring-offset-background;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .selah-container {
+    @apply mx-auto w-full max-w-[1200px] px-5 lg:px-8;
+  }
+
+  .selah-card {
+    @apply rounded-2xl border border-border/70 bg-card shadow-subtle;
+  }
+
+  /* Linha decorativa fina usada em divisores editoriais */
+  .rule-gold {
+    @apply h-px w-12 bg-gold/70;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Fundo texturizado sutil para seções escuras */
+  .forest-surface {
+    background-color: #233D32;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(196,166,106,0.14), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 100% 100%, rgba(56,90,73,0.6), transparent 55%);
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden rounded-md bg-muted;
+  }
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full;
+    background-image: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
+    animation: shimmer 1.8s infinite;
+  }
+}
+
+/* Tipografia dos documentos legais. */
+.legal-prose h1 {
+  @apply font-serif text-display-sm text-forest;
+}
+.legal-prose h2 {
+  @apply mt-12 font-serif text-[22px] leading-snug text-forest;
+}
+.legal-prose h3 {
+  @apply mt-8 text-[16px] font-medium text-forest;
+}
+.legal-prose p {
+  @apply mt-4 text-[15px] leading-[1.8] text-forest/80;
+}
+.legal-prose ul {
+  @apply mt-4 space-y-2.5 text-[15px] leading-[1.75] text-forest/80;
+}
+.legal-prose li {
+  @apply relative pl-5;
+}
+.legal-prose li::before {
+  content: '';
+  @apply absolute left-0 top-[0.7em] h-1 w-1 rounded-full bg-gold;
+}
+.legal-prose strong {
+  @apply font-medium text-forest;
+}
+.legal-prose a {
+  @apply text-forest underline underline-offset-4;
+}

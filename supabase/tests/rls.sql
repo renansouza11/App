@@ -1,0 +1,174 @@
+-- =============================================================================
+-- Testes de isolamento — Row Level Security
+-- =============================================================================
+-- Cada verificação levanta exceção quando falha, então o script que roda este
+-- arquivo com ON_ERROR_STOP sai com código diferente de zero se o isolamento
+-- quebrar. Nenhum teste imprime "passou" sem ter de fato consultado o banco.
+--
+-- Executar com: scripts/test-rls.sh
+-- =============================================================================
+
+\set ON_ERROR_STOP on
+\pset pager off
+
+set client_min_messages = notice;
+
+-- As verificações se anunciam por NOTICE (stderr); o resultado das consultas
+-- em si não interessa, então vai para /dev/null para manter a saída legível.
+\o /dev/null
+
+create or replace function pg_temp.assert(condition boolean, label text)
+returns void language plpgsql as $$
+begin
+  if condition then
+    raise notice 'PASSOU  %', label;
+  else
+    raise exception 'FALHOU  %', label;
+  end if;
+end $$;
+
+-- Ambiente limpo -------------------------------------------------------------
+delete from public.prayer_entries;
+delete from auth.users;
+
+-- Dois cadastros independentes. O trigger on_auth_user_created deve criar
+-- família, perfil, vínculo de membro, preferências e assinatura gratuita.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('11111111-1111-1111-1111-111111111111', 'ana@teste.selah',   '{"full_name":"Ana"}'),
+  ('22222222-2222-2222-2222-222222222222', 'bruno@teste.selah', '{"full_name":"Bruno"}');
+
+select pg_temp.assert((select count(*) from public.families) = 2,
+  'cadastro cria uma família por usuário');
+select pg_temp.assert((select count(*) from public.profiles) = 2,
+  'cadastro cria um perfil por usuário');
+select pg_temp.assert((select count(*) from public.family_members) = 2,
+  'cadastro cria o vínculo de membro');
+select pg_temp.assert(
+  (select count(*) from public.subscriptions s
+     join public.plans p on p.id = s.plan_id
+    where p.tier = 'free' and s.status = 'active') = 2,
+  'cadastro cria assinatura gratuita ativa');
+select pg_temp.assert((select count(*) from public.families) = 2,
+  'as duas famílias são distintas');
+
+-- Um registro de oração privado para cada usuário.
+insert into public.prayer_entries (user_id, family_id, title, body, category, kind, visibility)
+select p.id, p.family_id, 'Registro da Ana', 'texto', 'outros', 'pedido', 'private'
+from public.profiles p where p.email = 'ana@teste.selah';
+
+insert into public.prayer_entries (user_id, family_id, title, body, category, kind, visibility)
+select p.id, p.family_id, 'Registro do Bruno', 'texto', 'saude', 'pedido', 'private'
+from public.profiles p where p.email = 'bruno@teste.selah';
+
+-- === Como usuário autenticado ===============================================
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+
+select pg_temp.assert((select count(*) from public.prayer_entries) = 1,
+  'Ana alcança apenas o próprio registro de oração');
+select pg_temp.assert(
+  (select title from public.prayer_entries) = 'Registro da Ana',
+  'o registro alcançado por Ana é o dela');
+select pg_temp.assert((select count(*) from public.profiles) = 1,
+  'Ana não alcança perfis de outra família');
+select pg_temp.assert((select count(*) from public.devotionals) > 0,
+  'conteúdo publicado é legível por autenticado');
+select pg_temp.assert((select count(*) from public.plans) = 4,
+  'os quatro planos são legíveis por autenticado');
+rollback;
+
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+
+select pg_temp.assert((select count(*) from public.prayer_entries) = 1,
+  'Bruno alcança apenas o próprio registro de oração');
+select pg_temp.assert(
+  not exists (select 1 from public.prayer_entries where title = 'Registro da Ana'),
+  'Bruno não alcança o registro da Ana');
+
+-- Forjar user_id deve ser recusado pela política de INSERT.
+do $$
+declare bloqueado boolean := false;
+begin
+  begin
+    insert into public.prayer_entries (user_id, family_id, title, body, category, kind)
+    values ('11111111-1111-1111-1111-111111111111',
+            (select family_id from public.profiles where id = auth.uid()),
+            'forjado', 'x', 'outros', 'pedido');
+  exception when others then
+    bloqueado := true;
+  end;
+  if not bloqueado then
+    raise exception 'FALHOU  inserção com user_id forjado foi aceita';
+  end if;
+  raise notice 'PASSOU  inserção com user_id forjado é recusada';
+end $$;
+
+-- Apagar registro alheio não deve afetar linha nenhuma.
+with removidos as (
+  delete from public.prayer_entries where title = 'Registro da Ana' returning 1
+)
+select pg_temp.assert((select count(*) from removidos) = 0,
+  'Bruno não consegue apagar o registro da Ana');
+rollback;
+
+-- === Como visitante não autenticado =========================================
+begin;
+set local role anon;
+do $$
+declare bloqueado boolean := false;
+begin
+  begin
+    perform count(*) from public.prayer_entries;
+  exception when others then bloqueado := true;
+  end;
+  if not bloqueado then raise exception 'FALHOU  anon alcançou prayer_entries'; end if;
+  raise notice 'PASSOU  anon não alcança prayer_entries';
+end $$;
+do $$
+declare bloqueado boolean := false;
+begin
+  begin
+    perform count(*) from public.profiles;
+  exception when others then bloqueado := true;
+  end;
+  if not bloqueado then raise exception 'FALHOU  anon alcançou profiles'; end if;
+  raise notice 'PASSOU  anon não alcança profiles';
+end $$;
+select pg_temp.assert((select count(*) from public.plans) = 4,
+  'anon lê a tabela de planos (página pública de preços)');
+rollback;
+
+-- === Como service_role (servidor / painel administrativo) ===================
+-- service_role tem BYPASSRLS. O que o impede de ler o diário de oração é a
+-- ausência do privilégio de tabela, concedida em 0005_grants.sql.
+begin;
+set local role service_role;
+select pg_temp.assert((select count(*) from public.profiles) = 2,
+  'service_role enxerga todos os perfis (necessário ao painel)');
+do $$
+declare bloqueado boolean := false;
+begin
+  begin
+    perform count(*) from public.prayer_entries;
+  exception when others then bloqueado := true;
+  end;
+  if not bloqueado then
+    raise exception 'FALHOU  service_role alcançou o diário de oração';
+  end if;
+  raise notice 'PASSOU  service_role NÃO alcança o diário de oração';
+end $$;
+rollback;
+
+\o
+
+-- Limpeza --------------------------------------------------------------------
+\o /dev/null
+delete from public.prayer_entries;
+delete from auth.users;
+\o
+
+\echo ''
+\echo 'Todos os testes de isolamento passaram.'
