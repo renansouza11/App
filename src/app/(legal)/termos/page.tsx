@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: 'Condições de uso da plataforma SELAH.',
 }
 
-const UPDATED_AT = '15 de dezembro de 2025'
+const UPDATED_AT = '15 de dezembro de 2026'
 
 export default function TermsPage() {
   return (

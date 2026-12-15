@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: 'Como o SELAH trata dados pessoais, dados de crianças e registros de oração.',
 }
 
-const UPDATED_AT = '15 de dezembro de 2025'
+const UPDATED_AT = '15 de dezembro de 2026'
 
 export default function PrivacyPage() {
   return (
