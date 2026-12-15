@@ -18,3 +18,16 @@ export const PRAYER_CATEGORIES: { value: PrayerCategory; label: string }[] = [
 export const CATEGORY_LABEL: Record<PrayerCategory, string> = Object.fromEntries(
   PRAYER_CATEGORIES.map((c) => [c.value, c.label]),
 ) as Record<PrayerCategory, string>
+
+/**
+ * Rótulos curtos, para onde o espaço é estreito — o gráfico por categoria no
+ * celular, onde "Relacionamentos" invade a coluna vizinha.
+ */
+export const CATEGORY_SHORT_LABEL: Record<PrayerCategory, string> = {
+  familia: 'Família',
+  saude: 'Saúde',
+  trabalho: 'Trabalho',
+  relacionamentos: 'Relações',
+  vida_espiritual: 'Espiritual',
+  outros: 'Outros',
+}

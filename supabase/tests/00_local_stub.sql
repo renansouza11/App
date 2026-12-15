@@ -34,14 +34,25 @@ create table if not exists auth.users (
   created_at timestamptz not null default now()
 );
 
--- No Supabase, auth.uid() lê o claim `sub` do JWT. Localmente, lemos o mesmo
--- valor de uma configuração de sessão, que o teste define para simular o login.
+-- No Supabase, auth.uid() lê o claim `sub` do JWT.
+--
+-- Duas origens são aceitas aqui: a configuração individual
+-- `request.jwt.claim.sub`, que os testes definem para simular um login, e o
+-- JSON `request.jwt.claims`, que é o que o PostgREST 12+ publica quando a
+-- API REST roda de verdade contra este banco.
 create or replace function auth.uid() returns uuid
 language sql stable as $$
-  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'
+  )::uuid
 $$;
 
 create or replace function auth.role() returns text
 language sql stable as $$
-  select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), 'anon')
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
+    'anon'
+  )
 $$;

@@ -1,6 +1,7 @@
 import { PrayerJournal } from '@/components/app/prayer-journal'
 import { requireOnboarded } from '@/lib/auth'
 import { listPrayerEntries, summarize, CATEGORY_LABEL } from '@/lib/data/prayers'
+import { CATEGORY_SHORT_LABEL } from '@/lib/prayer-categories'
 
 export const metadata = { title: 'Diário de oração' }
 export const dynamic = 'force-dynamic'
@@ -46,22 +47,35 @@ export default async function OracaoPage() {
           {summary.byCategory.length === 0 ? (
             <p className="text-sm text-muted-foreground">Seus registros aparecerão aqui agrupados por tema.</p>
           ) : (
-            <div className="flex h-[108px] items-end gap-3">
-              {summary.byCategory.map((c) => (
-                <div key={c.category} className="flex flex-1 flex-col items-center gap-2">
-                  <div className="flex w-full flex-1 items-end">
+            // `items-stretch` é necessário: com `items-end`, as colunas teriam
+            // altura de conteúdo e a barra, medida em porcentagem, não teria
+            // contra o que resolver.
+            <div className="flex h-[132px] items-stretch gap-3">
+              {summary.byCategory.map((c) => {
+                const height = Math.max(8, (c.count / maxCategory) * 86)
+                return (
+                <div key={c.category} className="flex min-w-0 flex-1 flex-col items-center gap-2">
+                  <div className="relative w-full flex-1">
+                    <span
+                      className="absolute inset-x-0 text-center text-[11px] text-forest/70"
+                      style={{ bottom: `calc(${height}% + 4px)` }}
+                      aria-hidden
+                    >
+                      {c.count}
+                    </span>
                     <div
-                      className="w-full rounded-t-lg bg-gold/70 transition-all duration-700 ease-selah"
-                      style={{ height: `${Math.max(8, (c.count / maxCategory) * 100)}%` }}
+                      className="absolute inset-x-0 bottom-0 rounded-t-lg bg-gold/70 transition-all duration-700 ease-selah"
+                      style={{ height: `${height}%` }}
                       role="img"
                       aria-label={`${CATEGORY_LABEL[c.category]}: ${c.count}`}
                     />
                   </div>
-                  <span className="text-[10px] leading-tight text-muted-foreground text-center">
-                    {CATEGORY_LABEL[c.category]}
+                  <span className="w-full break-words px-0.5 text-center text-[10px] leading-tight text-muted-foreground">
+                    {CATEGORY_SHORT_LABEL[c.category]}
                   </span>
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>

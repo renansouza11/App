@@ -154,7 +154,7 @@ export function DevotionalReader({ devotional, completed, initialReflection, ini
           maxLength={4000}
         />
         {isDone && (
-          <Button variant="ghost" size="sm" onClick={handleSaveReflection} disabled={pending} className="mt-3">
+          <Button variant="subtle" size="sm" onClick={handleSaveReflection} disabled={pending} className="mt-3">
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Salvar reflexão
           </Button>

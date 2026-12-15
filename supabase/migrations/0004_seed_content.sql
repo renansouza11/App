@@ -257,21 +257,21 @@ on conflict (slug) do nothing;
 -- ---------------------------------------------------------------------------
 insert into public.kids_contents (slug, title, kind, value_theme, age_range, summary, body, questions, scripture_reference, is_premium)
 values
-('davi-e-golias', 'Davi e o gigante', 'historia', 'coragem', '6-9',
+('davi-e-golias', 'Davi e o gigante', 'historia', 'Coragem', '6-9',
  'Um menino pequeno, um gigante enorme e uma coragem que não vinha do tamanho.',
  'Davi era o menor da família. Cuidava das ovelhas enquanto seus irmãos mais velhos iam para a guerra. Quando chegou ao acampamento, todos estavam com medo de um guerreiro gigante chamado Golias. Davi olhou para o gigante e não pensou "ele é grande demais para mim". Pensou "ele é grande demais para escapar". Davi pegou cinco pedras, uma funda, e foi. Não porque fosse forte — porque confiava em Deus. O gigante caiu.',
  '[{"prompt":"O que Davi cuidava antes da batalha?","options":["Ovelhas","Cavalos","Navios"],"answerIndex":0,"explanation":"Davi era pastor de ovelhas."},
    {"prompt":"De onde vinha a coragem de Davi?","options":["Do tamanho dele","Da confiança em Deus","Da armadura"],"answerIndex":1,"explanation":"Davi confiava em Deus, não na própria força."}]'::jsonb,
  '1 Samuel 17', false),
 
-('quiz-da-gratidao', 'Quiz: o que é gratidão?', 'quiz', 'gratidao', '6-9',
+('quiz-da-gratidao', 'Quiz: o que é gratidão?', 'quiz', 'Gratidão', '6-9',
  'Um quiz rápido para entender o que significa agradecer.',
  null,
  '[{"prompt":"Gratidão é...","options":["Agradecer só quando ganhamos presentes","Perceber e agradecer o que já temos","Pedir mais coisas"],"answerIndex":1,"explanation":"Gratidão é enxergar o que já está ali."},
    {"prompt":"Podemos agradecer por coisas pequenas?","options":["Sim","Não, só por coisas grandes"],"answerIndex":0,"explanation":"As coisas pequenas também são presentes."}]'::jsonb,
  '1 Tessalonicenses 5:18', false),
 
-('a-ovelha-perdida', 'A ovelha que se perdeu', 'historia', 'amor', '6-9',
+('a-ovelha-perdida', 'A ovelha que se perdeu', 'historia', 'Amor', '6-9',
  'Um pastor deixa noventa e nove para procurar uma.',
  'Um pastor tinha cem ovelhas. Uma se perdeu. Ele poderia ter pensado: "tenho noventa e nove, está bom". Mas não achou bom. Deixou as outras em segurança e foi procurar aquela. Procurou até encontrar. Quando achou, não ficou bravo — colocou a ovelha nos ombros e voltou feliz. Jesus contou essa história para explicar como Deus procura cada pessoa.',
  '[{"prompt":"Quantas ovelhas o pastor foi procurar?","options":["Uma","Dez","Nenhuma"],"answerIndex":0,"explanation":"Ele foi atrás da única que se perdeu."}]'::jsonb,

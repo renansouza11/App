@@ -29,10 +29,16 @@ está escrito e tipado, mas o primeiro teste de ponta a ponta de login, geraçã
 por IA e cobrança precisa acontecer com as chaves configuradas. Veja
 [docs/implantacao.md](docs/implantacao.md).
 
-**O que foi executado de verdade:** as migrations foram aplicadas em um
-PostgreSQL 16 real e o isolamento entre famílias foi testado com 19 asserções
-— inclusive a de que o cliente administrativo não alcança o diário de oração.
-Rode você mesmo com `npm run test:db`.
+**O que foi executado de verdade:**
+
+- As migrations foram aplicadas em um PostgreSQL 16 real e o isolamento entre
+  famílias foi testado com 19 asserções — inclusive a de que o cliente
+  administrativo não alcança o diário de oração. Rode com `npm run test:db`.
+- As 22 telas do produto foram renderizadas e conferidas em viewport de iPhone,
+  com o aplicativo rodando contra um PostgreSQL com este schema, estas
+  políticas e uma camada REST real, após login com sessão e cookies. As
+  consultas, os gates de plano e os cálculos de progresso vieram do banco, não
+  de dados de exemplo no código.
 
 ---
 

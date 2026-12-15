@@ -67,15 +67,15 @@ export function FamilyMembers({ members, canManage }: { members: FamilyMember[];
 
   return (
     <section className="rounded-2xl border border-border/70 bg-card p-6">
-      <div className="mb-5 flex items-center justify-between gap-3">
+      <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="font-serif text-base text-forest">Integrantes</h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
             Para crianças guardamos apenas apelido e faixa etária.
           </p>
         </div>
         {canManage && (
-          <Button size="sm" variant="subtle" onClick={() => setOpen(true)}>
+          <Button size="sm" variant="subtle" onClick={() => setOpen(true)} className="w-full shrink-0 sm:w-auto">
             <Plus className="h-4 w-4" /> Adicionar
           </Button>
         )}

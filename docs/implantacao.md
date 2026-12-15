@@ -31,7 +31,7 @@ sua conta pelo aplicativo:
 
 ```sql
 insert into public.admin_users (user_id, role)
-select id, 'owner' from auth.users where email = 'voce@exemplo.com';
+select id, 'admin' from auth.users where email = 'voce@exemplo.com';
 ```
 
 ### Conteúdo bíblico
