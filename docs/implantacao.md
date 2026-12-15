@@ -3,6 +3,30 @@
 Ordem recomendada: banco → autenticação → IA → pagamentos → publicação.
 Cada etapa pode ser validada antes da seguinte.
 
+## Caminho curto (primeiro deploy)
+
+Três coisas, nesta ordem. Leva uns 15 minutos.
+
+1. **Banco.** Crie um projeto em supabase.com, abra **SQL Editor → New query**,
+   cole o conteúdo de [`supabase/setup.sql`](../supabase/setup.sql) inteiro e
+   rode. É o arquivo único com as cinco migrations na ordem certa.
+2. **Publicação.** Importe o repositório em
+   <https://vercel.com/new> (ele aparece como `renansouza11/App`; o branch de
+   produção é `claude/great-noether-9q5cfj`). Antes de clicar em **Deploy**,
+   abra **Environment Variables** e cole as quatro variáveis da tabela da
+   seção 4.
+3. **Volta.** Com a URL em mãos, volte ao Supabase (**Authentication → URL
+   Configuration**) e ajuste Site URL e Redirect URL, e corrija
+   `NEXT_PUBLIC_SITE_URL` na Vercel.
+
+Sem `GEMINI_API_KEY` e sem as chaves do Asaas o aplicativo sobe e funciona: a
+geração por IA responde 503 com aviso na tela, e a assinatura paga fica
+indisponível. Nada é simulado. Configure-os depois, nas seções 2 e 3.
+
+> A chave `service_role` ignora o RLS por definição. Cole-a direto no painel
+> da Vercel, marcada como **Sensitive**, e em nenhum outro lugar — nem em
+> conversa, nem em arquivo versionado.
+
 ---
 
 ## 1. Supabase
@@ -12,9 +36,22 @@ Cada etapa pode ser validada antes da seguinte.
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon public` → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `service_role` → `SUPABASE_SERVICE_ROLE_KEY`
-3. No **SQL Editor**, rode os arquivos de `supabase/migrations/` em ordem
-   numérica. Cada um é idempotente o bastante para ser reexecutado, mas a
-   ordem importa: `0002` depende das tabelas de `0001`, e `0005` dos papéis.
+3. No **SQL Editor**, cole e rode [`supabase/setup.sql`](../supabase/setup.sql)
+   — é a concatenação das migrations na ordem correta, numa execução só. Se
+   preferir acompanhar etapa por etapa, rode os arquivos de
+   `supabase/migrations/` em ordem numérica: a ordem importa, porque `0002`
+   depende das tabelas de `0001` e `0005` dos papéis.
+
+   Ao final, o banco tem 4 planos, 8 devocionais e 40 políticas de RLS:
+
+   ```sql
+   select count(*) from public.plans;      -- 4
+   select count(*) from public.devotionals; -- 8
+   select count(*) from pg_policies where schemaname = 'public'; -- 40
+   ```
+
+   `supabase/setup.sql` é gerado por `npm run db:bundle`. Depois de criar
+   qualquer migration nova, rode esse comando e versione o resultado.
 4. Em **Authentication → URL Configuration**, defina:
    - Site URL: a URL pública da aplicação
    - Redirect URLs: `https://SEU_DOMINIO/auth/callback`
@@ -93,10 +130,28 @@ A rota de webhook:
 
 ## 4. Vercel
 
-1. Importe o repositório.
-2. Cadastre todas as variáveis de ambiente em **Settings → Environment
-   Variables**. As que não têm prefixo `NEXT_PUBLIC_` devem ficar apenas em
-   Production e Preview, nunca expostas ao cliente.
+1. Importe o repositório em <https://vercel.com/new>. O projeto é detectado
+   como Next.js; não é preciso mudar build command nem output directory. O
+   branch de produção é `claude/great-noether-9q5cfj`.
+2. Cadastre as variáveis em **Settings → Environment Variables** (ou já na
+   tela de importação). As que não têm prefixo `NEXT_PUBLIC_` ficam apenas em
+   Production e Preview e devem ser marcadas como **Sensitive**.
+
+   | Variável | Onde achar | Obrigatória | Ambientes |
+   |---|---|---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Settings → API → Project URL | sim | todos |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Settings → API → anon public | sim | todos |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Settings → API → service_role | sim | Production, Preview |
+   | `NEXT_PUBLIC_SITE_URL` | a URL pública do deploy | sim | todos |
+   | `GEMINI_API_KEY` | aistudio.google.com/apikey | não | Production, Preview |
+   | `GEMINI_MODEL` | opcional; padrão `gemini-2.0-flash` | não | Production, Preview |
+   | `ASAAS_API_KEY` | painel do Asaas | não | Production, Preview |
+   | `ASAAS_API_URL` | sandbox: `https://api-sandbox.asaas.com/v3` | não | Production, Preview |
+   | `ASAAS_WEBHOOK_TOKEN` | segredo escolhido por você | não | Production, Preview |
+
+   Faltando as duas primeiras, toda rota redireciona para
+   `/configuracao-necessaria` em vez de quebrar — é o modo de falhar certo, e
+   serve de verificação de que as variáveis chegaram.
 3. `NEXT_PUBLIC_SITE_URL` precisa bater com o domínio real, senão os links de
    confirmação de e-mail e o retorno do checkout apontam para o lugar errado.
 4. Depois do primeiro deploy, volte ao Supabase e ao Asaas e atualize as URLs

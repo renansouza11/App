@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test:db": "bash scripts/test-rls.sh"
+    "test:db": "bash scripts/test-rls.sh",
+    "db:bundle": "bash scripts/bundle-sql.sh"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
