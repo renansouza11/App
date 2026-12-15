@@ -9,7 +9,7 @@ Três coisas, nesta ordem. Leva uns 15 minutos.
 
 1. **Banco.** Crie um projeto em supabase.com, abra **SQL Editor → New query**,
    cole o conteúdo de [`supabase/setup.sql`](../supabase/setup.sql) inteiro e
-   rode. É o arquivo único com as cinco migrations na ordem certa.
+   rode. É o arquivo único com todas as migrations na ordem certa.
 2. **Publicação.** Importe o repositório em
    <https://vercel.com/new> (ele aparece como `renansouza11/App`; o branch de
    produção é `claude/great-noether-9q5cfj`). Antes de clicar em **Deploy**,
