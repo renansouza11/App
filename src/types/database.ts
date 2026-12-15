@@ -72,6 +72,8 @@ export interface Plan {
   ai_monthly_quota: number
   is_active: boolean
   sort_order: number
+  /** Id do produto no provedor de pagamentos; necessário para criar a recorrência. */
+  provider_product_id: string | null
   created_at: string
 }
 
@@ -80,10 +82,13 @@ export interface Subscription {
   family_id: string
   user_id: string
   plan_id: string
+  /** Plano para onde esta assinatura está migrando, enquanto a troca não é paga. */
+  pending_plan_id: string | null
   status: SubscriptionStatus
   provider: string
   provider_customer_id: string | null
   provider_subscription_id: string | null
+  provider_order_id: string | null
   last_payment_id: string | null
   billing_type: string | null
   current_period_start: string | null

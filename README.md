@@ -1,7 +1,7 @@
 # SELAH
 
 Plataforma de espiritualidade e desenvolvimento familiar cristão.
-Next.js 15 · TypeScript · Tailwind · Supabase · Gemini · Mercado Pago.
+Next.js 15 · TypeScript · Tailwind · Supabase · Gemini · Appmax.
 
 > **Cultive sua fé. Fortaleça sua família.**
 
@@ -18,7 +18,7 @@ Next.js 15 · TypeScript · Tailwind · Supabase · Gemini · Mercado Pago.
 | Dashboard do assinante | Completo |
 | Devocionais, jornadas, família, Kids, diário de oração | Completos |
 | Geração com IA (Gemini) + verificação de referências | Completa |
-| Assinaturas (Mercado Pago) + webhook como fonte de verdade | Completo |
+| Assinaturas (Appmax, cartão recorrente) + webhook assinado como fonte de verdade | Completo |
 | Painel administrativo | Completo |
 | Banco de dados, RLS, migrations versionadas | Completos e **testados** |
 | Termos de uso e política de privacidade | Minutas, pendentes de revisão jurídica |
@@ -30,17 +30,28 @@ cadastro criando perfil, família, membro `owner`, preferências e assinatura
 `free/active`.
 
 **O que nunca foi executado contra serviço real:** nenhuma chamada ao Gemini e
-**nenhuma chamada ao Mercado Pago**, nem em teste. O cliente de pagamentos foi
-escrito contra a documentação oficial, não contra a API em execução. O primeiro
-teste de cobrança ponta a ponta precisa acontecer com as credenciais de teste
-configuradas, antes de cobrar de alguém. Veja
-[docs/implantacao.md](docs/implantacao.md).
+**nenhuma chamada à API da Appmax**, nem em sandbox. O cliente de pagamentos foi
+escrito contra a documentação oficial, não contra a API em execução. Duas coisas
+dependem de confirmação em sandbox antes de qualquer cobrança real:
+
+1. **a unidade monetária** de `POST /v1/orders` — a documentação não a declara, e
+   o código assume centavos; se estiver errado, R$14,90 vira R$1.490,00 ou R$0,15;
+2. **a forma do objeto global do Appmax JS**, que a documentação não publica.
+
+O procedimento está em [docs/implantacao.md](docs/implantacao.md), itens 3.5 e
+3.6. Até isso estar conferido, mantenha `APPMAX_ENV=sandbox`.
 
 **O que foi executado de verdade:**
 
 - As migrations foram aplicadas em um PostgreSQL 16 real e o isolamento entre
-  famílias foi testado com 19 asserções — inclusive a de que o cliente
-  administrativo não alcança o diário de oração. Rode com `npm run test:db`.
+  famílias foi testado com 23 asserções — inclusive a de que o cliente
+  administrativo não alcança o diário de oração, e a de que o banco recusa duas
+  assinaturas vivas para a mesma família. Rode com `npm run test:db`.
+- A verificação de assinatura do webhook foi exercitada por teste HTTP contra a
+  rota em execução: sem header, com assinatura forjada, curta ou feita com outro
+  segredo → 401 nos quatro casos; assinatura válida com o segredo corrente, com
+  o anterior (rotação) e em hex maiúsculo → aceita nos três. Sem segredo
+  configurado, a rota responde 503 em vez de aceitar tudo.
 - As 22 telas do produto foram renderizadas e conferidas em viewport de iPhone,
   com o aplicativo rodando contra um PostgreSQL com este schema, estas
   políticas e uma camada REST real, após login com sessão e cookies. As
@@ -69,8 +80,12 @@ rotas privadas redirecionam para `/configuracao-necessaria` em vez de quebrar.
 | `SUPABASE_SERVICE_ROLE_KEY` | **somente servidor** | sim |
 | `GEMINI_API_KEY` | somente servidor | para a IA |
 | `GEMINI_MODEL` | somente servidor | opcional |
-| `MERCADOPAGO_ACCESS_TOKEN` | somente servidor | para cobrança |
-| `MERCADOPAGO_WEBHOOK_TOKEN` | somente servidor | recomendado, autentica o webhook |
+| `APPMAX_CLIENT_ID` | somente servidor | para cobrança |
+| `APPMAX_CLIENT_SECRET` | **somente servidor** | para cobrança |
+| `APPMAX_ENV` | somente servidor | opcional; padrão `sandbox` |
+| `APPMAX_WEBHOOK_SECRET` | somente servidor | **sem ele o webhook responde 503** |
+| `NEXT_PUBLIC_APPMAX_EXTERNAL_ID` | cliente | para tokenizar o cartão |
+| `NEXT_PUBLIC_APPMAX_ENV` | cliente | opcional; padrão `sandbox` |
 | `NEXT_PUBLIC_SITE_URL` | links de e-mail e retorno | sim |
 
 Nenhuma chave de serviço é importada em componente de cliente. Os módulos que
@@ -146,7 +161,7 @@ src/
     actions/         Server Actions (toda escrita passa por aqui)
     data/            leituras (server-only)
     ai/              prompts, Gemini, validação de referências bíblicas
-    payments/        cliente Mercado Pago
+    payments/        cliente Appmax (servidor) e ponte com o Appmax JS (navegador)
 supabase/
   migrations/        SQL versionado
   tests/             testes de isolamento
@@ -158,5 +173,5 @@ docs/                implantação e modelo de segurança
 
 ## Leia também
 
-- [docs/implantacao.md](docs/implantacao.md) — Supabase, Gemini, Mercado Pago, webhook, Vercel
+- [docs/implantacao.md](docs/implantacao.md) — Supabase, Gemini, Appmax, webhook, Vercel
 - [docs/seguranca.md](docs/seguranca.md) — modelo de segurança, privacidade e regras da IA

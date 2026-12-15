@@ -2,7 +2,7 @@ import { SubscriptionPanel } from '@/components/app/subscription-panel'
 import { Reveal } from '@/components/motion'
 import { requireOnboarded } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { isMercadoPagoConfigured } from '@/lib/payments/mercadopago'
+import { isAppmaxConfigured } from '@/lib/payments/appmax'
 import type { Plan, PlanTier } from '@/types/database'
 
 export const metadata = { title: 'Assinatura' }
@@ -35,7 +35,13 @@ export default async function AssinaturaPage() {
         plans={(plans ?? []) as Plan[]}
         subscription={ctx.subscription}
         currentTier={tier}
-        paymentsConfigured={isMercadoPagoConfigured()}
+        /*
+         * Precisa dos dois lados: a credencial do servidor, que cobra, e o
+         * externalId público, sem o qual o navegador não tokeniza o cartão.
+         */
+        paymentsConfigured={
+          isAppmaxConfigured() && Boolean(process.env.NEXT_PUBLIC_APPMAX_EXTERNAL_ID)
+        }
       />
     </div>
   )

@@ -69,8 +69,10 @@ export default function PrivacyPage() {
       <h3>Dados de pagamento</h3>
       <ul>
         <li>
-          são tratados pelo provedor Mercado Pago. Recebemos de volta apenas o identificador da assinatura, seu status e as
-          datas de cobrança. Não armazenamos o número completo do cartão.
+          são tratados pelo provedor Appmax. O número do cartão, a validade e o código de segurança vão do seu
+          navegador direto para ele e não passam pelos nossos servidores. Informamos a ele seu nome, e-mail, CPF,
+          telefone e o endereço de IP da sessão, exigidos para a cobrança, e recebemos de volta apenas os
+          identificadores do pedido e da assinatura, o status e as datas de cobrança.
         </li>
       </ul>
 
@@ -117,7 +119,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Supabase</strong> — banco de dados e autenticação;</li>
         <li><strong>Vercel</strong> — hospedagem da aplicação;</li>
-        <li><strong>Mercado Pago</strong> — processamento de pagamentos;</li>
+        <li><strong>Appmax</strong> — processamento de pagamentos;</li>
         <li><strong>Google</strong> — API de inteligência artificial, nos limites descritos no item 5.</li>
       </ul>
       <p>

@@ -66,28 +66,60 @@ afeta zero linhas.
 
 ## 4. Pagamentos
 
+Provedor: **Appmax**.
+
 - `POST /api/pagamentos/webhook` é a **única** fonte de verdade sobre o status
   de uma assinatura. O retorno do checkout no navegador nunca libera acesso.
-- **A notificação do Mercado Pago não é fonte de verdade — a API é.** A
-  notificação não carrega status, só um tipo e um id. A rota relê o recurso em
-  `GET /preapproval/{id}`, `GET /authorized_payments/{id}` ou
-  `GET /v1/payments/{id}` com o nosso access token e decide pelo que a API
-  responde. Uma notificação forjada só consegue nos fazer reler um recurso que
-  já é nosso; não consegue liberar acesso.
-- Não há validação HMAC do header `x-signature`, de propósito: a documentação
-  pública não publica o template a ser montado antes do hash, e o segredo do
-  painel é declarado indisponível para Assinaturas. Escrever isso de memória
-  recusaria toda notificação legítima ou aceitaria forjadas achando que foram
-  conferidas. A releitura na API cobre o mesmo risco, e melhor.
-- Defesa adicional sob nosso controle: se `MERCADOPAGO_WEBHOOK_TOKEN` estiver
-  definido, a rota exige o mesmo valor em `?token=` na URL cadastrada no painel.
-  Sem `MERCADOPAGO_ACCESS_TOKEN` a rota responde 503, porque sem credencial não
-  há releitura — e sem releitura não se libera nada.
-- Quando a releitura falha, a rota devolve 502 **sem** marcar o evento como
-  processado. O Mercado Pago reenvia a cada 15 minutos; reprocessar depois é
-  melhor do que decidir acesso sem saber o estado real.
-- Idempotência por `payment_events.event_id` único mais `processed_at`: uma
-  reentrega não concede acesso duas vezes.
+- **A assinatura HMAC do webhook é conferida de verdade.** A Appmax manda o
+  header `Signature` com `hex(HMAC-SHA256(segredo, corpo cru))`. A rota lê o
+  corpo cru antes de qualquer parse (reserializar o JSON mudaria o hash) e
+  compara com `crypto.timingSafeEqual`. O que não confere recebe 401 e não é
+  processado.
+
+  Verificado por teste HTTP contra a rota em execução: sem header, com
+  assinatura forjada, com assinatura curta e com assinatura feita com outro
+  segredo → **401** nos quatro casos; assinatura válida com o segredo corrente,
+  com o segredo anterior (rotação) e em hex maiúsculo → **aceita** nos três.
+- **Sem `APPMAX_WEBHOOK_SECRET` a rota responde 503**, em vez de aceitar tudo.
+  Um webhook sem verificação de assinatura seria um endpoint público capaz de
+  liberar acesso pago. Também verificado por teste.
+- **A notificação não é a palavra final — o estado atual do pedido é.** Antes de
+  liberar acesso, a rota relê `GET /v1/orders/{order_id}` com as nossas
+  credenciais. A assinatura HMAC prova que a mensagem veio da Appmax, não que o
+  pedido ainda esteja pago: a ordem de entrega dos eventos não é garantida e um
+  estorno pode já ter acontecido. Status fora da lista conhecida de "pago" é
+  tratado como não pago — o lado seguro do erro.
+- **Falha de infraestrutura não vira "evento ignorado".** Se a releitura falha,
+  ou se o banco está indisponível em qualquer das consultas que decidem acesso,
+  a rota devolve 502 **sem** marcar o evento como processado. A Appmax reentrega
+  4 vezes (na hora, +10s, +100s, +1000s). Engolir esses erros perderia uma
+  confirmação de pagamento em silêncio, e o assinante ficaria pagando sem
+  acesso.
+- Idempotência por `payment_events.event_id` único mais `processed_at`, nas
+  chaves que a própria Appmax sugere: `order_id + event` para pedidos,
+  `event + subscription_id + order_id` para assinaturas. Uma reentrega não
+  concede acesso duas vezes.
+- **Proteção contra cobrança dupla.** A recorrência (`POST /v1/subscriptions`)
+  é criada uma vez só, protegida pelo `provider_subscription_id` já gravado. Se
+  a gravação final falhar logo depois de criar a recorrência, a rota responde
+  200 em vez de pedir reentrega — pedir reentrega criaria uma segunda assinatura
+  recorrente e o assinante seria cobrado duas vezes por mês. O vínculo é
+  consertado pelo evento `subscription_created`, que chega com o `order_id` e
+  reencontra a mesma linha.
+- **Nenhum dado de cartão passa pelo SELAH.** O número, a validade e o CVV são
+  tokenizados no navegador pelo Appmax JS e vão direto para a Appmax; o servidor
+  recebe só um token de uso único. A alternativa, `POST /v1/payments/tokenize`
+  chamada do nosso servidor, colocaria o projeto dentro do escopo PCI-DSS.
+- O IP da sessão é coletado pelo Appmax JS, não pelo nosso header: a
+  documentação diz que essa coleta é obrigatória e que "não existe alternativa
+  via API só para esta etapa".
+- Os metadados enviados à Appmax (`selah_family_id`, `selah_plan_id`) são só
+  identificadores internos. A documentação avisa que metadata volta **sem
+  máscara** em consultas e webhooks, então nada de CPF, cartão, token ou dado
+  pessoal vai ali.
+- A linha em `subscriptions` é gravada **antes** da cobrança, como `pending`:
+  o webhook pode chegar em segundos e precisa achar a assinatura. Se a gravação
+  falha, nada é cobrado.
 - O cancelamento é de um clique, sem retenção, sem pergunta obrigatória e sem
   apelo emocional. Isso é uma decisão de produto registrada em código, não um
   detalhe de interface.
@@ -160,6 +192,8 @@ Já verificado contra o projeto Supabase real:
 
 - as migrations, inclusive os GRANT de `0005` — 40 políticas, nenhuma tabela
   sem política, e `service_role` sem qualquer permissão sobre `prayer_entries`;
+- a regra de uma assinatura viva por família, e o caminho de troca de plano que
+  cabe dentro dela sem afrouxá-la;
 - o gatilho de cadastro: um insert em `auth.users` cria perfil, família, membro
   `owner`, preferências e assinatura `free/active`. Os usuários de teste foram
   apagados em seguida;
@@ -168,11 +202,29 @@ Já verificado contra o projeto Supabase real:
 Ainda não verificado, por ausência de credenciais:
 
 - nenhuma chamada real ao Gemini;
-- **nenhuma chamada real ao Mercado Pago**, nem em teste. O cliente em
-  `src/lib/payments/mercadopago.ts` foi escrito contra a documentação oficial
-  lida nesta data, não contra a API em execução. O corpo de cancelamento
-  (`{"status":"cancelled"}`) está deduzido do enum, porque a documentação não
-  traz exemplo;
+- **nenhuma chamada real à API da Appmax**, nem em sandbox. O cliente em
+  `src/lib/payments/appmax.ts` foi escrito contra a documentação oficial lida
+  nesta data, não contra a API em execução. O que foi exercitado de verdade é a
+  verificação de assinatura do webhook, por teste HTTP contra a rota rodando;
+- **a unidade monetária não está confirmada** e é o risco aberto mais
+  importante. A documentação não declara se `unit_value` e `products_value` em
+  `POST /v1/orders` são reais ou centavos: o único endpoint que declara a
+  unidade (`/v1/payment-link`) diz centavos, os exemplos de pedido usam inteiros
+  compatíveis com centavos mas a prosa da mesma página fala em reais, e os
+  exemplos de assinatura usam decimal. O código assume centavos e concentra a
+  conversão em `toAppmaxValue`. Se estiver errado, R$14,90 vira R$1.490,00 ou
+  R$0,15. O procedimento de confirmação está em
+  [implantacao.md, item 3.5](implantacao.md);
+- **a assinatura exata do objeto global do Appmax JS não está confirmada.** A
+  documentação define os requisitos (arquivo do script, externalId, nomes exatos
+  dos campos, retorno `{ token }`) mas não publica a forma do objeto no
+  `window`. `resolveAppmax`, em `src/lib/payments/appmax-browser.ts`, aceita as
+  formas plausíveis e, se nenhuma servir, lança um erro que diz o que encontrou
+  — é o único ponto do projeto que depende disso;
+- **a rota de cancelamento na Appmax está deduzida.**
+  `POST /v1/subscriptions/{id}/cancel` segue o padrão da API, mas a documentação
+  descreve o cancelamento só pelos eventos. Se der 404, o cancelamento local
+  continua funcionando, então ninguém fica preso na assinatura;
 - o fluxo de cobrança não foi exercitado nem em sandbox;
 - a autenticação pela interface, com e-mail de confirmação, não foi exercitada
   ponta a ponta.

@@ -162,6 +162,73 @@ begin
 end $$;
 rollback;
 
+-- === Troca de plano com assinatura ativa =====================================
+-- O índice subscriptions_one_live_per_family garante uma assinatura viva por
+-- família. Estes testes fixam as duas consequências disso: inserir uma segunda
+-- linha viva é recusado (era o bug do botão "Mudar para este plano"), e a troca
+-- cabe na própria linha viva via pending_plan_id.
+do $$
+declare
+  fam uuid;
+  usr uuid := '11111111-1111-1111-1111-111111111111';
+  recusado boolean := false;
+begin
+  select family_id into fam from public.profiles where id = usr;
+
+  -- A assinatura gratuita criada no cadastro vira uma assinatura paga ativa.
+  update public.subscriptions
+     set plan_id = 'individual', status = 'active', provider = 'appmax',
+         provider_order_id = '1001', provider_subscription_id = '2001'
+   where family_id = fam;
+
+  -- Inserir uma segunda linha viva para a mesma família tem de ser recusado.
+  begin
+    insert into public.subscriptions (family_id, user_id, plan_id, status, provider)
+    values (fam, usr, 'family', 'pending', 'appmax');
+  exception when unique_violation then recusado := true;
+  end;
+
+  if not recusado then
+    raise exception 'FALHOU  o banco aceitou duas assinaturas vivas para a mesma família';
+  end if;
+  raise notice 'PASSOU  duas assinaturas vivas por família são recusadas';
+
+  -- O caminho usado pela rota de checkout: a troca fica na linha viva.
+  update public.subscriptions
+     set pending_plan_id = 'family', provider_order_id = '1002'
+   where family_id = fam;
+
+  if (select count(*) from public.subscriptions
+       where family_id = fam and plan_id = 'individual'
+         and status = 'active' and pending_plan_id = 'family') <> 1 then
+    raise exception 'FALHOU  a troca de plano não coube na assinatura viva';
+  end if;
+  raise notice 'PASSOU  troca de plano cabe na assinatura viva (plano atual preservado)';
+
+  -- O que o webhook faz quando a cobrança da troca é confirmada.
+  update public.subscriptions
+     set plan_id = pending_plan_id, pending_plan_id = null
+   where family_id = fam and pending_plan_id is not null;
+
+  if (select count(*) from public.subscriptions
+       where family_id = fam and plan_id = 'family'
+         and status = 'active' and pending_plan_id is null) <> 1 then
+    raise exception 'FALHOU  a troca confirmada não promoveu o plano';
+  end if;
+  raise notice 'PASSOU  troca confirmada promove o plano e limpa o destino';
+
+  -- pending_plan_id só aceita plano existente.
+  recusado := false;
+  begin
+    update public.subscriptions set pending_plan_id = 'inexistente' where family_id = fam;
+  exception when foreign_key_violation then recusado := true;
+  end;
+  if not recusado then
+    raise exception 'FALHOU  pending_plan_id aceitou um plano inexistente';
+  end if;
+  raise notice 'PASSOU  pending_plan_id recusa plano inexistente';
+end $$;
+
 \o
 
 -- Limpeza --------------------------------------------------------------------
