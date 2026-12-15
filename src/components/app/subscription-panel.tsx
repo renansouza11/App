@@ -6,8 +6,6 @@ import { Check, ExternalLink, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn, formatCurrency } from '@/lib/utils'
 import type { Plan, PlanTier, Subscription } from '@/types/database'
@@ -24,8 +22,6 @@ const TIER_RANK: Record<PlanTier, number> = { free: 0, individual: 1, family: 2,
 export function SubscriptionPanel({ plans, subscription, currentTier, paymentsConfigured }: Props) {
   const router = useRouter()
   const [selected, setSelected] = useState<Plan | null>(null)
-  const [billingType, setBillingType] = useState<'PIX' | 'CREDIT_CARD'>('PIX')
-  const [cpfCnpj, setCpfCnpj] = useState('')
   const [loading, setLoading] = useState(false)
   const [canceling, setCanceling] = useState(false)
 
@@ -37,7 +33,7 @@ export function SubscriptionPanel({ plans, subscription, currentTier, paymentsCo
       const response = await fetch('/api/pagamentos/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId: selected.id, billingType, cpfCnpj: cpfCnpj.replace(/\D/g, '') }),
+        body: JSON.stringify({ planId: selected.id }),
       })
       const data = await response.json()
 
@@ -144,7 +140,7 @@ export function SubscriptionPanel({ plans, subscription, currentTier, paymentsCo
       {!paymentsConfigured && (
         <div className="rounded-xl border border-border bg-muted/50 p-4 text-sm text-muted-foreground">
           O provedor de pagamentos ainda não está configurado nesta instalação. O checkout fica indisponível até que as
-          credenciais do Asaas sejam preenchidas.
+          credenciais do Mercado Pago sejam preenchidas.
         </div>
       )}
 
@@ -213,42 +209,13 @@ export function SubscriptionPanel({ plans, subscription, currentTier, paymentsCo
           </DialogHeader>
 
           <form onSubmit={startCheckout} className="space-y-5">
-            <div className="space-y-2">
-              <Label>Forma de pagamento</Label>
-              <div className="grid grid-cols-2 gap-2">
-                {([['PIX', 'PIX'], ['CREDIT_CARD', 'Cartão de crédito']] as const).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setBillingType(value)}
-                    className={cn(
-                      'rounded-xl border px-4 py-3 text-sm transition-colors',
-                      billingType === value
-                        ? 'border-ink bg-ink/[0.05] font-medium text-ink'
-                        : 'border-border text-muted-foreground hover:border-ink/25',
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="cpf">CPF ou CNPJ</Label>
-              <Input
-                id="cpf"
-                value={cpfCnpj}
-                onChange={(e) => setCpfCnpj(e.target.value)}
-                placeholder="Apenas números"
-                inputMode="numeric"
-                required
-              />
-              <p className="text-xs text-muted-foreground">Exigido pelo provedor de pagamentos para emitir a cobrança.</p>
+            <div className="rounded-2xl bg-sun-100 p-4 text-sm leading-relaxed text-ink/80">
+              Você termina a assinatura no checkout do Mercado Pago, em cartão de crédito. Seus dados de cartão são
+              informados lá e nunca passam pelo SELAH.
             </div>
 
             <Button type="submit" loading={loading} className="w-full" size="lg">
-              Gerar cobrança
+              Ir para o pagamento
             </Button>
 
             <p className="text-center text-xs leading-relaxed text-muted-foreground">

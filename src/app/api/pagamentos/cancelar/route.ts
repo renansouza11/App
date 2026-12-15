@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSessionContext } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { AsaasError, cancelSubscription, isAsaasConfigured } from '@/lib/payments/asaas'
+import { MercadoPagoError, cancelSubscription, isMercadoPagoConfigured } from '@/lib/payments/mercadopago'
 
 export const runtime = 'nodejs'
 
@@ -20,11 +20,11 @@ export async function POST() {
 
   const admin = createAdminClient()
 
-  if (subscription.provider_subscription_id && isAsaasConfigured()) {
+  if (subscription.provider_subscription_id && isMercadoPagoConfigured()) {
     try {
       await cancelSubscription(subscription.provider_subscription_id)
     } catch (error) {
-      if (error instanceof AsaasError && error.status !== 404) {
+      if (error instanceof MercadoPagoError && error.status !== 404) {
         return NextResponse.json(
           { error: 'Não foi possível cancelar junto ao provedor. Tente novamente ou fale com o suporte.' },
           { status: 502 },

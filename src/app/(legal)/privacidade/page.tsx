@@ -69,7 +69,7 @@ export default function PrivacyPage() {
       <h3>Dados de pagamento</h3>
       <ul>
         <li>
-          são tratados pelo provedor Asaas. Recebemos de volta apenas o identificador da assinatura, seu status e as
+          são tratados pelo provedor Mercado Pago. Recebemos de volta apenas o identificador da assinatura, seu status e as
           datas de cobrança. Não armazenamos o número completo do cartão.
         </li>
       </ul>
@@ -117,7 +117,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Supabase</strong> — banco de dados e autenticação;</li>
         <li><strong>Vercel</strong> — hospedagem da aplicação;</li>
-        <li><strong>Asaas</strong> — processamento de pagamentos;</li>
+        <li><strong>Mercado Pago</strong> — processamento de pagamentos;</li>
         <li><strong>Google</strong> — API de inteligência artificial, nos limites descritos no item 5.</li>
       </ul>
       <p>

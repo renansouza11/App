@@ -67,7 +67,7 @@ export default function TermsPage() {
           informados na página de planos.
         </li>
         <li>
-          O processamento dos pagamentos é feito pelo provedor Asaas. O SELAH não armazena dados completos de cartão.
+          O processamento dos pagamentos é feito pelo provedor Mercado Pago. O SELAH não armazena dados completos de cartão.
         </li>
         <li>
           O acesso ao plano pago é liberado somente após a confirmação do pagamento pelo provedor — e não a partir da

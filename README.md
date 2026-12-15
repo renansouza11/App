@@ -1,7 +1,7 @@
 # SELAH
 
 Plataforma de espiritualidade e desenvolvimento familiar cristão.
-Next.js 15 · TypeScript · Tailwind · Supabase · Gemini · Asaas.
+Next.js 15 · TypeScript · Tailwind · Supabase · Gemini · Mercado Pago.
 
 > **Cultive sua fé. Fortaleça sua família.**
 
@@ -18,15 +18,22 @@ Next.js 15 · TypeScript · Tailwind · Supabase · Gemini · Asaas.
 | Dashboard do assinante | Completo |
 | Devocionais, jornadas, família, Kids, diário de oração | Completos |
 | Geração com IA (Gemini) + verificação de referências | Completa |
-| Assinaturas (Asaas) + webhook como fonte de verdade | Completo |
+| Assinaturas (Mercado Pago) + webhook como fonte de verdade | Completo |
 | Painel administrativo | Completo |
 | Banco de dados, RLS, migrations versionadas | Completos e **testados** |
 | Termos de uso e política de privacidade | Minutas, pendentes de revisão jurídica |
 
-**O que nunca foi executado contra serviço real:** nenhuma chamada a Supabase,
-Gemini ou Asaas em produção ou sandbox, por ausência de credenciais. O código
-está escrito e tipado, mas o primeiro teste de ponta a ponta de login, geração
-por IA e cobrança precisa acontecer com as chaves configuradas. Veja
+**O que já rodou contra serviço real:** as migrations e os GRANT foram
+aplicados num projeto Supabase e verificados — 40 políticas, nenhuma tabela sem
+política, `service_role` sem permissão sobre o diário de oração, e o gatilho de
+cadastro criando perfil, família, membro `owner`, preferências e assinatura
+`free/active`.
+
+**O que nunca foi executado contra serviço real:** nenhuma chamada ao Gemini e
+**nenhuma chamada ao Mercado Pago**, nem em teste. O cliente de pagamentos foi
+escrito contra a documentação oficial, não contra a API em execução. O primeiro
+teste de cobrança ponta a ponta precisa acontecer com as credenciais de teste
+configuradas, antes de cobrar de alguém. Veja
 [docs/implantacao.md](docs/implantacao.md).
 
 **O que foi executado de verdade:**
@@ -62,9 +69,8 @@ rotas privadas redirecionam para `/configuracao-necessaria` em vez de quebrar.
 | `SUPABASE_SERVICE_ROLE_KEY` | **somente servidor** | sim |
 | `GEMINI_API_KEY` | somente servidor | para a IA |
 | `GEMINI_MODEL` | somente servidor | opcional |
-| `ASAAS_API_KEY` | somente servidor | para cobrança |
-| `ASAAS_API_URL` | somente servidor | sandbox ou produção |
-| `ASAAS_WEBHOOK_TOKEN` | somente servidor | para cobrança |
+| `MERCADOPAGO_ACCESS_TOKEN` | somente servidor | para cobrança |
+| `MERCADOPAGO_WEBHOOK_TOKEN` | somente servidor | recomendado, autentica o webhook |
 | `NEXT_PUBLIC_SITE_URL` | links de e-mail e retorno | sim |
 
 Nenhuma chave de serviço é importada em componente de cliente. Os módulos que
@@ -140,7 +146,7 @@ src/
     actions/         Server Actions (toda escrita passa por aqui)
     data/            leituras (server-only)
     ai/              prompts, Gemini, validação de referências bíblicas
-    payments/        cliente Asaas
+    payments/        cliente Mercado Pago
 supabase/
   migrations/        SQL versionado
   tests/             testes de isolamento
@@ -152,5 +158,5 @@ docs/                implantação e modelo de segurança
 
 ## Leia também
 
-- [docs/implantacao.md](docs/implantacao.md) — Supabase, Gemini, Asaas, webhook, Vercel
+- [docs/implantacao.md](docs/implantacao.md) — Supabase, Gemini, Mercado Pago, webhook, Vercel
 - [docs/seguranca.md](docs/seguranca.md) — modelo de segurança, privacidade e regras da IA

@@ -19,7 +19,7 @@ Três coisas, nesta ordem. Leva uns 15 minutos.
    Configuration**) e ajuste Site URL e Redirect URL, e corrija
    `NEXT_PUBLIC_SITE_URL` na Vercel.
 
-Sem `GEMINI_API_KEY` e sem as chaves do Asaas o aplicativo sobe e funciona: a
+Sem `GEMINI_API_KEY` e sem as chaves do Mercado Pago o aplicativo sobe e funciona: a
 geração por IA responde 503 com aviso na tela, e a assinatura paga fica
 indisponível. Nada é simulado. Configure-os depois, nas seções 2 e 3.
 
@@ -92,41 +92,79 @@ verificadas no servidor antes de cada chamada.
 
 ---
 
-## 3. Asaas
+## 3. Mercado Pago (assinaturas)
 
-1. Comece pelo sandbox: `ASAAS_API_URL=https://api-sandbox.asaas.com/v3`.
-2. Gere a chave de API → `ASAAS_API_KEY`.
-3. Escolha um segredo forte para `ASAAS_WEBHOOK_TOKEN`.
-4. No painel do Asaas, em **Integrações → Webhooks**, cadastre:
-   - URL: `https://SEU_DOMINIO/api/pagamentos/webhook`
-   - Token de autenticação: o mesmo valor de `ASAAS_WEBHOOK_TOKEN`
-   - Eventos: pagamentos (confirmado, recebido, vencido, estornado) e
-     assinaturas (criada, atualizada, excluída)
+> **Leia isto antes de prometer PIX.** Assinatura no Mercado Pago aceita
+> `credit_card`, `debit_card` e `account_money`. Débito não é oferecido no
+> Brasil. O Pix Automático **não** é oferecido em Assinaturas, e Pix e boleto
+> deixam de ser aceitos como meio de pagamento de assinatura **depois de
+> 15/03/2027**. Na prática: cartão de crédito, ou saldo em conta para quem
+> entra logado no Mercado Pago.
 
-A rota de webhook:
+1. Em **Suas integrações**, crie uma aplicação do tipo Assinaturas.
+2. Em **Credenciais**, copie o *access token* → `MERCADOPAGO_ACCESS_TOKEN`.
+   Comece pelas credenciais de **teste**.
+3. Escolha um segredo para `MERCADOPAGO_WEBHOOK_TOKEN`.
+4. Na aplicação, em **Webhooks → Configurar notificação**, cadastre:
+   - URL: `https://SEU_DOMINIO/api/pagamentos/webhook?token=O_MESMO_VALOR`
+   - Eventos: **Assinaturas** (`subscription_preapproval`),
+     **Pagamentos de assinatura** (`subscription_authorized_payment`) e
+     **Pagamentos** (`payment`)
 
-- responde `GET` com `{ok: true}`, o que o Asaas usa para validar a URL;
-- recusa `POST` sem o header `asaas-access-token` correto (401);
-- responde 503 se `ASAAS_WEBHOOK_TOKEN` não estiver configurado, em vez de
-  aceitar qualquer chamada;
-- grava cada evento em `payment_events` com o `event_id` como chave única, de
-  modo que uma reentrega não libera acesso duas vezes.
+   A URL é configurada **na aplicação**, não por assinatura: `POST /preapproval`
+   não tem campo `notification_url`. As notificações chegam para a aplicação
+   cujas credenciais criaram a assinatura.
 
-> **O acesso pago só é liberado pelo webhook.** A tela de checkout nunca
-> promove a assinatura. Se o webhook não estiver configurado, o pagamento
-> acontece no provedor e o acesso não é liberado — é o modo de falhar certo.
+### Como o fluxo funciona
+
+A assinatura nasce com `status: 'pending'` e **sem** dado de cartão. A API
+devolve um `init_point`, que é a URL do checkout do Mercado Pago. Quem autoriza
+é o pagador, lá — o vendedor não consegue promover uma assinatura a
+`authorized` por conta própria. Nenhum dado de cartão passa pelo SELAH.
+
+### Por que não há validação HMAC no webhook
+
+O Mercado Pago manda um header `x-signature`, mas a documentação pública não
+publica o template que deve ser montado antes do hash, e o segredo configurável
+no painel é declarado indisponível para Assinaturas. Escrever essa validação de
+memória daria um dos dois piores resultados: recusar toda notificação legítima,
+ou aceitar forjadas achando que foram conferidas.
+
+A segurança vem de outro lugar, e é mais forte: **a notificação não carrega
+status**, só um tipo e um id. A rota relê o recurso na API com o nosso access
+token e decide pelo que a API responde. Uma notificação forjada só consegue nos
+fazer reler um recurso que já é nosso; não consegue liberar acesso. O
+`?token=` é defesa adicional, sob o nosso controle.
+
+A rota:
+
+- responde `GET` com `{ok: true}`, para você conferir a URL no navegador;
+- recusa `POST` sem o `?token=` correto, quando `MERCADOPAGO_WEBHOOK_TOKEN`
+  estiver definido (401);
+- responde 503 se `MERCADOPAGO_ACCESS_TOKEN` não estiver configurado — sem
+  credencial não há como reler o recurso, e sem reler não liberamos nada;
+- devolve 502 quando a releitura falha, **sem** marcar o evento como
+  processado: o Mercado Pago reenvia a cada 15 minutos, e é melhor reprocessar
+  depois do que decidir acesso sem saber o estado real;
+- grava cada notificação em `payment_events` com `event_id` único, de modo que
+  uma reentrega não libera acesso duas vezes.
+
+> **O acesso pago só é liberado pelo webhook.** A tela de checkout nunca promove
+> a assinatura. Se o webhook não estiver configurado, o pagamento acontece no
+> provedor e o acesso não é liberado — é o modo de falhar certo.
 
 ### Teste de ponta a ponta antes de abrir ao público
 
-1. Assine com cartão de teste no sandbox.
+1. Assine com cartão de teste usando as credenciais de teste.
 2. Confirme que `subscriptions.status` passa de `pending` para `active`.
 3. Confirme que uma linha apareceu em `payment_events` com `processed_at`.
 4. Cancele pelo aplicativo e confirme `status = canceled` e a perda de acesso
-   no fim do período.
-5. Reenvie o mesmo evento pelo painel do Asaas e confirme que **nada muda** —
-   é a verificação de idempotência.
-
----
+   no fim do período. **Confirme o cancelamento no sandbox**: a documentação
+   lista `cancelled` como status aceito no `PUT /preapproval/{id}`, mas não traz
+   exemplo de corpo para cancelamento, então o formato `{"status":"cancelled"}`
+   está deduzido do enum.
+5. Reenvie a mesma notificação pelo painel e confirme que **nada muda** — é a
+   verificação de idempotência.
 
 ## 4. Vercel
 
@@ -145,16 +183,15 @@ A rota de webhook:
    | `NEXT_PUBLIC_SITE_URL` | a URL pública do deploy | sim | todos |
    | `GEMINI_API_KEY` | aistudio.google.com/apikey | não | Production, Preview |
    | `GEMINI_MODEL` | opcional; padrão `gemini-2.0-flash` | não | Production, Preview |
-   | `ASAAS_API_KEY` | painel do Asaas | não | Production, Preview |
-   | `ASAAS_API_URL` | sandbox: `https://api-sandbox.asaas.com/v3` | não | Production, Preview |
-   | `ASAAS_WEBHOOK_TOKEN` | segredo escolhido por você | não | Production, Preview |
+   | `MERCADOPAGO_ACCESS_TOKEN` | Suas integrações → aplicação → Credenciais | não | Production, Preview |
+   | `MERCADOPAGO_WEBHOOK_TOKEN` | segredo escolhido por você | não | Production, Preview |
 
    Faltando as duas primeiras, toda rota redireciona para
    `/configuracao-necessaria` em vez de quebrar — é o modo de falhar certo, e
    serve de verificação de que as variáveis chegaram.
 3. `NEXT_PUBLIC_SITE_URL` precisa bater com o domínio real, senão os links de
    confirmação de e-mail e o retorno do checkout apontam para o lugar errado.
-4. Depois do primeiro deploy, volte ao Supabase e ao Asaas e atualize as URLs
+4. Depois do primeiro deploy, volte ao Supabase e ao Mercado Pago e atualize as URLs
    de callback e de webhook para o domínio definitivo.
 
 ---

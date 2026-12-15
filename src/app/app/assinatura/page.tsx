@@ -2,7 +2,7 @@ import { SubscriptionPanel } from '@/components/app/subscription-panel'
 import { Reveal } from '@/components/motion'
 import { requireOnboarded } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { isAsaasConfigured } from '@/lib/payments/asaas'
+import { isMercadoPagoConfigured } from '@/lib/payments/mercadopago'
 import type { Plan, PlanTier } from '@/types/database'
 
 export const metadata = { title: 'Assinatura' }
@@ -35,7 +35,7 @@ export default async function AssinaturaPage() {
         plans={(plans ?? []) as Plan[]}
         subscription={ctx.subscription}
         currentTier={tier}
-        paymentsConfigured={isAsaasConfigured()}
+        paymentsConfigured={isMercadoPagoConfigured()}
       />
     </div>
   )

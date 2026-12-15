@@ -18,6 +18,7 @@
 --   0004_seed_content.sql
 --   0005_grants.sql
 --   0006_rpc_surface.sql
+--   0007_provider_default.sql
 
 
 -- >>> 0001_schema.sql <<<
@@ -1252,3 +1253,22 @@ revoke execute on function public.family_plan_tier(uuid) from public, anon, auth
 -- Função de gatilho sem search_path fixo: a resolução de nomes dependeria do
 -- search_path de quem dispara o gatilho.
 alter function public.touch_updated_at() set search_path = public, pg_temp;
+
+
+-- >>> 0007_provider_default.sql <<<
+
+-- ===========================================================================
+-- SELAH — 0007 provedor de pagamento padrão
+--
+-- A troca do Asaas pelo Mercado Pago não exigiu mudança de estrutura: as
+-- colunas sempre foram agnósticas (provider, provider_customer_id,
+-- provider_subscription_id, last_payment_id, billing_type, checkout_url).
+-- Só o valor padrão da coluna `provider` precisava mudar.
+--
+-- Linhas antigas não são reescritas de propósito: se um dia existir assinatura
+-- criada no Asaas, o registro deve continuar dizendo a verdade sobre onde ela
+-- nasceu. O código grava o provedor explicitamente a cada inserção.
+-- ===========================================================================
+
+alter table public.subscriptions alter column provider set default 'mercadopago';
+alter table public.payment_events alter column provider set default 'mercadopago';

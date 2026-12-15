@@ -68,8 +68,24 @@ afeta zero linhas.
 
 - `POST /api/pagamentos/webhook` é a **única** fonte de verdade sobre o status
   de uma assinatura. O retorno do checkout no navegador nunca libera acesso.
-- O header `asaas-access-token` é comparado com `ASAAS_WEBHOOK_TOKEN`. Sem
-  token configurado, a rota responde 503 em vez de aceitar qualquer chamada.
+- **A notificação do Mercado Pago não é fonte de verdade — a API é.** A
+  notificação não carrega status, só um tipo e um id. A rota relê o recurso em
+  `GET /preapproval/{id}`, `GET /authorized_payments/{id}` ou
+  `GET /v1/payments/{id}` com o nosso access token e decide pelo que a API
+  responde. Uma notificação forjada só consegue nos fazer reler um recurso que
+  já é nosso; não consegue liberar acesso.
+- Não há validação HMAC do header `x-signature`, de propósito: a documentação
+  pública não publica o template a ser montado antes do hash, e o segredo do
+  painel é declarado indisponível para Assinaturas. Escrever isso de memória
+  recusaria toda notificação legítima ou aceitaria forjadas achando que foram
+  conferidas. A releitura na API cobre o mesmo risco, e melhor.
+- Defesa adicional sob nosso controle: se `MERCADOPAGO_WEBHOOK_TOKEN` estiver
+  definido, a rota exige o mesmo valor em `?token=` na URL cadastrada no painel.
+  Sem `MERCADOPAGO_ACCESS_TOKEN` a rota responde 503, porque sem credencial não
+  há releitura — e sem releitura não se libera nada.
+- Quando a releitura falha, a rota devolve 502 **sem** marcar o evento como
+  processado. O Mercado Pago reenvia a cada 15 minutos; reprocessar depois é
+  melhor do que decidir acesso sem saber o estado real.
 - Idempotência por `payment_events.event_id` único mais `processed_at`: uma
   reentrega não concede acesso duas vezes.
 - O cancelamento é de um clique, sem retenção, sem pergunta obrigatória e sem
@@ -140,11 +156,25 @@ registros de oração.
 
 ## 8. O que ainda não foi verificado
 
-Honestamente, por ausência de credenciais nesta fase:
+Já verificado contra o projeto Supabase real:
 
-- nenhuma chamada real a Supabase Auth, Gemini ou Asaas;
+- as migrations, inclusive os GRANT de `0005` — 40 políticas, nenhuma tabela
+  sem política, e `service_role` sem qualquer permissão sobre `prayer_entries`;
+- o gatilho de cadastro: um insert em `auth.users` cria perfil, família, membro
+  `owner`, preferências e assinatura `free/active`. Os usuários de teste foram
+  apagados em seguida;
+- o linter de segurança do Supabase, que motivou a migration `0006`.
+
+Ainda não verificado, por ausência de credenciais:
+
+- nenhuma chamada real ao Gemini;
+- **nenhuma chamada real ao Mercado Pago**, nem em teste. O cliente em
+  `src/lib/payments/mercadopago.ts` foi escrito contra a documentação oficial
+  lida nesta data, não contra a API em execução. O corpo de cancelamento
+  (`{"status":"cancelled"}`) está deduzido do enum, porque a documentação não
+  traz exemplo;
 - o fluxo de cobrança não foi exercitado nem em sandbox;
-- as migrations foram aplicadas em PostgreSQL 16 local, não em um projeto
-  Supabase.
+- a autenticação pela interface, com e-mail de confirmação, não foi exercitada
+  ponta a ponta.
 
 O roteiro de verificação está em [implantacao.md](implantacao.md).
