@@ -34,12 +34,12 @@ export function SiteHeader() {
     <header
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-all duration-500 ease-selah',
-        scrolled ? 'border-b border-ink/10 bg-surface/85 backdrop-blur-xl' : 'border-b border-transparent',
+        scrolled ? 'glass border-b border-ink/[0.06]' : 'border-b border-transparent',
       )}
     >
       <nav className="selah-container flex h-[72px] items-center justify-between" aria-label="Principal">
         <Link href="/" className="rounded-lg" aria-label="SELAH — início">
-          <Logo tone={scrolled ? 'dark' : 'light'} className="transition-colors duration-500" />
+          <Logo />
         </Link>
 
         <div className="hidden items-center gap-9 md:flex">
@@ -47,10 +47,7 @@ export function SiteHeader() {
             <a
               key={link.href}
               href={link.href}
-              className={cn(
-                'text-sm transition-colors duration-300',
-                scrolled ? 'text-ink/70 hover:text-ink' : 'text-surface/70 hover:text-surface',
-              )}
+              className="text-sm text-ink/70 transition-colors duration-300 hover:text-ink"
             >
               {link.label}
             </a>
@@ -58,10 +55,10 @@ export function SiteHeader() {
         </div>
 
         <div className="hidden items-center gap-3 md:flex">
-          <Button asChild variant="ghost" size="sm" className={cn(!scrolled && 'text-surface hover:bg-surface/10')}>
+          <Button asChild variant="ghost" size="sm">
             <Link href="/entrar">Entrar</Link>
           </Button>
-          <Button asChild variant={scrolled ? 'default' : 'gold'} size="sm">
+          <Button asChild size="sm">
             <Link href="/cadastro">Começar gratuitamente</Link>
           </Button>
         </div>
@@ -69,7 +66,7 @@ export function SiteHeader() {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className={cn('-mr-2 rounded-lg p-2 md:hidden', scrolled ? 'text-ink' : 'text-surface')}
+          className="-mr-2 rounded-lg p-2 text-ink md:hidden"
           aria-label={open ? 'Fechar menu' : 'Abrir menu'}
           aria-expanded={open}
         >
@@ -78,7 +75,7 @@ export function SiteHeader() {
       </nav>
 
       {open && (
-        <div className="animate-fade-in border-t border-ink/10 bg-surface px-5 pb-8 pt-6 md:hidden">
+        <div className="animate-fade-in border-t border-ink/[0.06] bg-surface px-5 pb-8 pt-6 md:hidden">
           <div className="flex flex-col gap-1">
             {LINKS.map((link) => (
               <a

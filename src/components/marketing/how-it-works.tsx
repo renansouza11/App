@@ -1,4 +1,5 @@
 import { SectionHeading } from '@/components/ui/section-heading'
+import { Reveal, RevealGroup, RevealItem } from '@/components/motion'
 
 const STEPS = [
   {
@@ -22,29 +23,33 @@ export function HowItWorks() {
   return (
     <section id="como-funciona" className="scroll-mt-20 bg-surface py-24 md:py-32">
       <div className="selah-container">
-        <SectionHeading
-          eyebrow="Como funciona"
-          title="Três passos. E então, constância."
-          align="center"
-        />
+        <Reveal whenVisible>
+          <SectionHeading
+            eyebrow="Como funciona"
+            title="Três passos. E então, constância."
+            align="center"
+          />
+        </Reveal>
 
-        <div className="relative mt-16 grid gap-10 md:grid-cols-3 md:gap-8">
+        <RevealGroup whenVisible className="relative mt-16 grid gap-10 md:grid-cols-3 md:gap-8">
           {/* Linha conectora no desktop */}
           <div
-            className="absolute left-0 right-0 top-[34px] hidden h-px bg-gradient-to-r from-transparent via-gold/35 to-transparent md:block"
+            className="absolute left-0 right-0 top-[22px] hidden h-px bg-gradient-to-r from-transparent via-sun to-transparent md:block"
             aria-hidden
           />
 
           {STEPS.map((s) => (
-            <div key={s.step} className="relative text-center md:text-left">
-              <div className="mx-auto mb-7 flex h-[68px] w-[68px] items-center justify-center rounded-full border border-sun/30 bg-surface md:mx-0">
-                <span className="font-display text-xs uppercase tracking-[0.1em] text-sun-600">{s.step}</span>
+            <RevealItem key={s.step} className="relative text-center md:text-left">
+              <div className="mx-auto mb-7 inline-flex h-11 w-fit items-center rounded-full bg-sun px-5 shadow-sun md:mx-0">
+                <span className="whitespace-nowrap font-display text-[11px] font-bold uppercase tracking-[0.12em] text-ink">
+                  {s.step}
+                </span>
               </div>
-              <h3 className="font-display text-xl text-ink">{s.title}</h3>
+              <h3 className="font-display text-xl font-semibold text-ink">{s.title}</h3>
               <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{s.body}</p>
-            </div>
+            </RevealItem>
           ))}
-        </div>
+        </RevealGroup>
       </div>
     </section>
   )

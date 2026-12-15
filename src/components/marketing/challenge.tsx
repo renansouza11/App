@@ -1,4 +1,5 @@
 import { SectionHeading } from '@/components/ui/section-heading'
+import { Reveal, RevealGroup, RevealItem } from '@/components/motion'
 
 const FRICTIONS = [
   {
@@ -21,25 +22,30 @@ const FRICTIONS = [
 
 export function ChallengeSection() {
   return (
-    <section className="py-24 md:py-32">
+    <section className="bg-background py-24 md:py-32">
       <div className="selah-container">
-        <SectionHeading
-          eyebrow="O desafio"
-          title="Manter uma rotina espiritual em família é mais difícil do que parece."
-          description="Não por falta de fé. Por falta de estrutura."
-        />
+        <Reveal whenVisible>
+          <SectionHeading
+            eyebrow="O desafio"
+            title="Manter uma rotina espiritual em família é mais difícil do que parece."
+            description="Não por falta de fé. Por falta de estrutura."
+          />
+        </Reveal>
 
-        <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-border/70 bg-border/70 sm:grid-cols-2">
+        <RevealGroup whenVisible className="mt-14 grid gap-4 sm:grid-cols-2">
           {FRICTIONS.map((item, i) => (
-            <div key={item.title} className="bg-surface p-8 md:p-10">
-              <span className="font-display text-sm text-sun-600" aria-hidden>
+            <RevealItem key={item.title} className="rounded-3xl bg-surface p-8 shadow-subtle md:p-10">
+              <span
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-sun-100 font-display text-sm font-bold text-sun-600"
+                aria-hidden
+              >
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <h3 className="mt-4 font-display text-xl leading-snug text-ink">{item.title}</h3>
+              <h3 className="mt-5 font-display text-xl font-semibold leading-snug text-ink">{item.title}</h3>
               <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{item.body}</p>
-            </div>
+            </RevealItem>
           ))}
-        </div>
+        </RevealGroup>
       </div>
     </section>
   )

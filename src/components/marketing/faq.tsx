@@ -1,5 +1,6 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { SectionHeading } from '@/components/ui/section-heading'
+import { Reveal } from '@/components/motion'
 
 const FAQ = [
   {
@@ -41,7 +42,9 @@ export function Faq() {
     <section id="perguntas" className="scroll-mt-20 bg-surface py-24 md:py-32">
       <div className="selah-container">
         <div className="grid gap-14 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-          <SectionHeading eyebrow="Perguntas frequentes" title="O que as famílias perguntam antes de começar." />
+          <Reveal whenVisible>
+            <SectionHeading eyebrow="Perguntas frequentes" title="O que as famílias perguntam antes de começar." />
+          </Reveal>
           <Accordion type="single" collapsible className="w-full border-t border-border/70">
             {FAQ.map((item, i) => (
               <AccordionItem key={i} value={`item-${i}`}>
