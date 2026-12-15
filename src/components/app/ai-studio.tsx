@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Sparkles, AlertTriangle, Lock, Copy, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -43,8 +44,8 @@ function NativeSelect({ className, ...props }: React.SelectHTMLAttributes<HTMLSe
   return (
     <select
       className={cn(
-        'h-12 w-full appearance-none rounded-xl border border-input bg-paper px-4 text-base text-forest',
-        'focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30',
+        'h-12 w-full appearance-none rounded-xl border border-input bg-surface px-4 text-base text-ink',
+        'focus:border-sun focus:outline-none focus:ring-2 focus:ring-ink/30',
         className,
       )}
       {...props}
@@ -140,7 +141,7 @@ export function AiStudio({ tier, quota, used: initialUsed, configured }: AiStudi
   if (!configured) {
     return (
       <div className="selah-card p-8">
-        <h2 className="font-serif text-xl text-forest">A geração por IA não está configurada</h2>
+        <h2 className="font-display text-xl text-ink">A geração por IA não está configurada</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
           Esta instalação ainda não tem a chave da API configurada. Nenhuma geração é simulada: enquanto a chave não
           estiver presente, o recurso fica indisponível.
@@ -168,12 +169,12 @@ export function AiStudio({ tier, quota, used: initialUsed, configured }: AiStudi
               className={cn(
                 'shrink-0 rounded-full border px-4 py-2 text-[13px] transition-all duration-300 ease-selah',
                 active
-                  ? 'border-forest bg-forest text-cream'
-                  : 'border-forest/15 text-forest/70 hover:border-forest/35 hover:text-forest',
+                  ? 'border-ink bg-ink text-surface'
+                  : 'border-ink/15 text-ink/70 hover:border-ink/35 hover:text-ink',
               )}
             >
               {item.label}
-              {item.premium && <span className="ml-1.5 text-[11px] text-gold">Premium</span>}
+              {item.premium && <span className="ml-1.5 text-[11px] text-sun-600">Premium</span>}
             </button>
           )
         })}
@@ -185,9 +186,9 @@ export function AiStudio({ tier, quota, used: initialUsed, configured }: AiStudi
           <p className="text-[15px] leading-relaxed text-muted-foreground">{current.description}</p>
 
           {lockedByPlan ? (
-            <div className="mt-6 rounded-xl border border-gold/30 bg-gold/[0.07] p-5">
-              <Lock className="h-4 w-4 text-gold-600" aria-hidden />
-              <p className="mt-3 text-sm leading-relaxed text-forest">
+            <div className="mt-6 rounded-xl border border-sun/30 bg-sun/[0.07] p-5">
+              <Lock className="h-4 w-4 text-sun-600" aria-hidden />
+              <p className="mt-3 text-sm leading-relaxed text-ink">
                 {current.premium
                   ? 'Esta geração faz parte do plano SELAH Premium.'
                   : 'A geração personalizada está disponível nos planos pagos.'}
@@ -327,8 +328,8 @@ export function AiStudio({ tier, quota, used: initialUsed, configured }: AiStudi
         <div className="min-w-0">
           {error && <ErrorPanel message={error.message} code={error.code} />}
           {!error && !result && !pending && (
-            <div className="rounded-2xl border border-dashed border-border bg-paper/60 p-10 text-center">
-              <Sparkles className="mx-auto h-5 w-5 text-gold" aria-hidden />
+            <div className="rounded-2xl border border-dashed border-border bg-surface/60 p-10 text-center">
+              <Sparkles className="mx-auto h-5 w-5 text-sun-600" aria-hidden />
               <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
                 O que você gerar aparece aqui. Toda referência bíblica é verificada antes de a resposta ser exibida —
                 se alguma não existir, a geração inteira é descartada.
@@ -343,17 +344,58 @@ export function AiStudio({ tier, quota, used: initialUsed, configured }: AiStudi
   )
 }
 
+/* Frases da espera. Trocam a cada 2,6s para que a geração tenha ritmo em vez
+   de uma barra parada; nenhuma delas afirma progresso que não existe. */
+const WAITING = [
+  'Preparando seu momento de reflexão…',
+  'Organizando as ideias…',
+  'Escolhendo as palavras com cuidado…',
+  'Seu conteúdo está quase pronto…',
+]
+
 function GeneratingPanel() {
+  const [i, setI] = React.useState(0)
+
+  React.useEffect(() => {
+    const id = setInterval(() => setI((v) => (v + 1) % WAITING.length), 2600)
+    return () => clearInterval(id)
+  }, [])
+
   return (
-    <div className="selah-card space-y-4 p-8">
-      <div className="skeleton h-7 w-2/3 rounded-lg" />
-      <div className="skeleton h-4 w-1/3 rounded" />
-      <div className="space-y-2.5 pt-4">
-        <div className="skeleton h-4 w-full rounded" />
-        <div className="skeleton h-4 w-full rounded" />
-        <div className="skeleton h-4 w-5/6 rounded" />
-        <div className="skeleton h-4 w-full rounded" />
-        <div className="skeleton h-4 w-3/4 rounded" />
+    <div className="rounded-3xl bg-card p-7 shadow-subtle" aria-busy>
+      <div className="flex items-center gap-3">
+        <motion.span
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sun/30 text-sun-700"
+          animate={{ scale: [1, 1.08, 1] }}
+          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          <Sparkles className="h-4 w-4" aria-hidden />
+        </motion.span>
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={i}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.25 }}
+            className="text-[14px] text-ink/70"
+            aria-live="polite"
+          >
+            {WAITING[i]}
+          </motion.p>
+        </AnimatePresence>
+      </div>
+
+      <div className="mt-6 space-y-3">
+        <div className="skeleton h-7 w-2/3 rounded-lg" />
+        <div className="skeleton h-4 w-1/3 rounded" />
+        <div className="space-y-2.5 pt-3">
+          <div className="skeleton h-4 w-full rounded" />
+          <div className="skeleton h-4 w-full rounded" />
+          <div className="skeleton h-4 w-5/6 rounded" />
+          <div className="skeleton h-4 w-full rounded" />
+          <div className="skeleton h-4 w-3/4 rounded" />
+        </div>
       </div>
     </div>
   )
@@ -363,7 +405,7 @@ function ErrorPanel({ message, code }: { message: string; code?: string }) {
   return (
     <div className="rounded-2xl border border-destructive/25 bg-destructive/[0.04] p-7">
       <AlertTriangle className="h-5 w-5 text-destructive" aria-hidden />
-      <p className="mt-3 text-[15px] leading-relaxed text-forest">{message}</p>
+      <p className="mt-3 text-[15px] leading-relaxed text-ink">{message}</p>
       {code === 'invalid_reference' && (
         <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
           A resposta citou uma passagem que não passou na verificação do cânone, então foi descartada inteira em vez de
@@ -383,7 +425,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return (
     <div>
       <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
-      <div className="mt-2 whitespace-pre-line text-[15px] leading-[1.75] text-forest/90">{children}</div>
+      <div className="mt-2 whitespace-pre-line text-[15px] leading-[1.75] text-ink/90">{children}</div>
     </div>
   )
 }
@@ -424,11 +466,11 @@ function ResultPanel({ result }: { result: GenerationResult }) {
       </div>
 
       <div className="space-y-7 px-7 py-7">
-        {str(data, 'title') && <h2 className="font-serif text-[27px] leading-[1.2] text-forest">{str(data, 'title')}</h2>}
+        {str(data, 'title') && <h2 className="font-display text-[27px] leading-[1.2] text-ink">{str(data, 'title')}</h2>}
         {str(data, 'subtitle') && <p className="-mt-4 text-[15px] text-muted-foreground">{str(data, 'subtitle')}</p>}
 
         {str(data, 'scriptureReference') && (
-          <p className="rule-gold pt-5 font-serif text-lg text-forest">{str(data, 'scriptureReference')}</p>
+          <p className="rule-gold pt-5 font-display text-lg text-ink">{str(data, 'scriptureReference')}</p>
         )}
 
         {str(data, 'summary') && <Field label="Resumo">{str(data, 'summary')}</Field>}
@@ -450,7 +492,7 @@ function ResultPanel({ result }: { result: GenerationResult }) {
                 if (typeof question === 'string') {
                   return (
                     <li key={index} className="flex gap-3">
-                      <span className="font-serif text-gold">{index + 1}</span>
+                      <span className="font-display text-sun-600">{index + 1}</span>
                       <span>{question}</span>
                     </li>
                   )
@@ -459,13 +501,13 @@ function ResultPanel({ result }: { result: GenerationResult }) {
                 const options = Array.isArray(q.options) ? (q.options as string[]) : []
                 const answerIndex = typeof q.answerIndex === 'number' ? q.answerIndex : -1
                 return (
-                  <li key={index} className="rounded-xl border border-border/70 bg-paper/60 p-4">
-                    <p className="text-forest">{String(q.prompt ?? '')}</p>
+                  <li key={index} className="rounded-2xl bg-surface/70 shadow-subtle p-4">
+                    <p className="text-ink">{String(q.prompt ?? '')}</p>
                     <ul className="mt-2.5 space-y-1.5 text-[14px]">
                       {options.map((option, optionIndex) => (
                         <li
                           key={optionIndex}
-                          className={cn(optionIndex === answerIndex ? 'text-forest' : 'text-muted-foreground')}
+                          className={cn(optionIndex === answerIndex ? 'text-ink' : 'text-muted-foreground')}
                         >
                           {optionIndex === answerIndex ? '• ' : '◦ '}
                           {option}
@@ -486,14 +528,14 @@ function ResultPanel({ result }: { result: GenerationResult }) {
           <Field label={`${steps.length} etapas`}>
             <ol className="space-y-5">
               {steps.map((step, index) => (
-                <li key={index} className="rounded-xl border border-border/70 bg-paper/60 p-5">
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-gold-600">Dia {String(step.dayNumber ?? index + 1)}</p>
-                  <p className="mt-1.5 font-serif text-lg text-forest">{String(step.title ?? '')}</p>
+                <li key={index} className="rounded-2xl bg-surface/70 shadow-subtle p-5">
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-sun-600">Dia {String(step.dayNumber ?? index + 1)}</p>
+                  <p className="mt-1.5 font-display text-lg text-ink">{String(step.title ?? '')}</p>
                   {typeof step.scriptureReference === 'string' && (
                     <p className="mt-1 text-[13px] text-muted-foreground">{step.scriptureReference}</p>
                   )}
                   {typeof step.content === 'string' && (
-                    <p className="mt-3 whitespace-pre-line text-[14px] leading-[1.7] text-forest/85">{step.content}</p>
+                    <p className="mt-3 whitespace-pre-line text-[14px] leading-[1.7] text-ink/85">{step.content}</p>
                   )}
                   {typeof step.activity === 'string' && (
                     <p className="mt-3 text-[13px] text-muted-foreground">Atividade: {step.activity}</p>
@@ -508,11 +550,11 @@ function ResultPanel({ result }: { result: GenerationResult }) {
           <Field label="Leituras">
             <ol className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/70">
               {readings.map((reading, index) => (
-                <li key={index} className="flex items-baseline gap-4 bg-paper/60 px-4 py-3">
+                <li key={index} className="flex items-baseline gap-4 bg-surface/60 px-4 py-3">
                   <span className="w-12 shrink-0 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
                     Dia {String(reading.day ?? index + 1)}
                   </span>
-                  <span className="font-serif text-forest">{String(reading.reference ?? '')}</span>
+                  <span className="font-display text-ink">{String(reading.reference ?? '')}</span>
                   {typeof reading.note === 'string' && (
                     <span className="text-[13px] text-muted-foreground">{reading.note}</span>
                   )}
@@ -523,9 +565,9 @@ function ResultPanel({ result }: { result: GenerationResult }) {
         )}
 
         {str(data, 'suggestedPrayer') && (
-          <div className="rounded-xl bg-forest/[0.04] p-5">
+          <div className="rounded-xl bg-ink/[0.04] p-5">
             <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Oração sugerida</p>
-            <p className="mt-2 font-serif text-[17px] leading-[1.7] text-forest">{str(data, 'suggestedPrayer')}</p>
+            <p className="mt-2 font-display text-[17px] leading-[1.7] text-ink">{str(data, 'suggestedPrayer')}</p>
           </div>
         )}
       </div>

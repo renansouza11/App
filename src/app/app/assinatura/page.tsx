@@ -1,4 +1,5 @@
 import { SubscriptionPanel } from '@/components/app/subscription-panel'
+import { Reveal } from '@/components/motion'
 import { requireOnboarded } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { isAsaasConfigured } from '@/lib/payments/asaas'
@@ -21,12 +22,14 @@ export default async function AssinaturaPage() {
 
   return (
     <div>
-      <header className="mb-8">
-        <h1 className="text-display-sm">Assinatura</h1>
-        <p className="mt-2.5 text-[15px] text-muted-foreground">
-          Mude ou cancele quando quiser, sem ligação e sem retenção.
-        </p>
-      </header>
+      <Reveal>
+        <header className="mb-8">
+          <h1 className="text-display-sm">Assinatura</h1>
+          <p className="mt-2.5 text-[15px] text-muted-foreground">
+            Mude ou cancele quando quiser, sem ligação e sem retenção.
+          </p>
+        </header>
+      </Reveal>
 
       <SubscriptionPanel
         plans={(plans ?? []) as Plan[]}

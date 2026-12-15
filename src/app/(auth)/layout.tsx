@@ -14,22 +14,22 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
         <p className="text-center text-xs text-muted-foreground lg:text-left">
           Ao continuar você concorda com os{' '}
-          <Link href="/termos" className="underline underline-offset-2 hover:text-forest">termos de uso</Link> e a{' '}
-          <Link href="/privacidade" className="underline underline-offset-2 hover:text-forest">política de privacidade</Link>.
+          <Link href="/termos" className="underline underline-offset-2 hover:text-ink">termos de uso</Link> e a{' '}
+          <Link href="/privacidade" className="underline underline-offset-2 hover:text-ink">política de privacidade</Link>.
         </p>
       </div>
 
       {/* Coluna editorial */}
-      <div className="forest-surface relative hidden flex-col justify-end p-16 lg:flex">
+      <div className="relative hidden flex-col justify-end bg-sun-100 p-16 lg:flex">
         <div className="relative max-w-md">
-          <span className="rule-gold mb-7 block" aria-hidden />
-          <p className="font-serif text-[1.75rem] leading-snug text-cream">
+          <span className="mb-7 block h-[3px] w-12 rounded-full bg-sun" aria-hidden />
+          <p className="font-display text-[1.75rem] font-semibold leading-snug text-ink">
             “Aquietai-vos, e sabei que eu sou Deus.”
           </p>
-          <p className="mt-5 text-sm text-cream/50">Salmos 46:10</p>
-          <p className="mt-12 text-[15px] leading-relaxed text-cream/60">
-            <em className="not-italic text-gold-300">Selah</em> aparece setenta e uma vezes nos Salmos. Acredita-se que
-            indicava uma pausa — um instante para parar e contemplar o que acabou de ser dito.
+          <p className="mt-5 text-sm text-ink/55">Salmos 46:10</p>
+          <p className="mt-12 text-[15px] leading-relaxed text-ink/70">
+            <em className="not-italic font-semibold text-ink">Selah</em> aparece setenta e uma vezes nos Salmos.
+            Acredita-se que indicava uma pausa — um instante para parar e contemplar o que acabou de ser dito.
           </p>
         </div>
       </div>

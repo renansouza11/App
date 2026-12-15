@@ -25,7 +25,7 @@ interface UserMenuProps {
 export function UserMenu({ name, email, avatarUrl, planLabel, isAdmin }: UserMenuProps) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2">
+      <DropdownMenuTrigger className="rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2">
         <Avatar className="h-10 w-10 border border-border">
           {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
           <AvatarFallback>{initials(name)}</AvatarFallback>
@@ -35,9 +35,9 @@ export function UserMenu({ name, email, avatarUrl, planLabel, isAdmin }: UserMen
 
       <DropdownMenuContent align="end" className="w-60">
         <div className="px-3 py-2.5">
-          <p className="truncate text-sm font-medium text-forest">{name || 'Minha conta'}</p>
+          <p className="truncate text-sm font-medium text-ink">{name || 'Minha conta'}</p>
           {email && <p className="truncate text-xs text-muted-foreground">{email}</p>}
-          <p className="mt-2 inline-flex rounded-full bg-gold/15 px-2.5 py-0.5 text-[11px] font-medium text-gold-600">
+          <p className="mt-2 inline-flex rounded-full bg-sun/15 px-2.5 py-0.5 text-[11px] font-medium text-sun-600">
             {planLabel}
           </p>
         </div>

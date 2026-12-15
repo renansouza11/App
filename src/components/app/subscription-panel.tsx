@@ -89,11 +89,11 @@ export function SubscriptionPanel({ plans, subscription, currentTier, paymentsCo
   return (
     <div className="space-y-7">
       {/* Situação atual */}
-      <section className="rounded-2xl border border-border/70 bg-card p-6">
+      <section className="rounded-3xl bg-card shadow-subtle p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Seu plano</p>
-            <p className="mt-2 font-serif text-2xl text-forest">{subscription?.plan?.name ?? 'Gratuito'}</p>
+            <p className="mt-2 font-display text-2xl text-ink">{subscription?.plan?.name ?? 'Gratuito'}</p>
             {subscription && (
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Badge variant={subscription.status === 'active' ? 'success' : 'muted'}>
@@ -117,15 +117,15 @@ export function SubscriptionPanel({ plans, subscription, currentTier, paymentsCo
         </div>
 
         {subscription?.status === 'pending' && subscription.checkout_url && (
-          <div className="mt-5 rounded-xl border border-gold/30 bg-gold/[0.07] p-4">
-            <p className="text-sm text-forest">
+          <div className="mt-5 rounded-xl border border-sun/30 bg-sun/[0.07] p-4">
+            <p className="text-sm text-ink">
               Sua cobrança está aguardando pagamento. O acesso é liberado automaticamente após a confirmação.
             </p>
             <a
               href={subscription.checkout_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-forest underline underline-offset-4"
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-ink underline underline-offset-4"
             >
               Abrir página de pagamento <ExternalLink className="h-3.5 w-3.5" />
             </a>
@@ -150,7 +150,7 @@ export function SubscriptionPanel({ plans, subscription, currentTier, paymentsCo
 
       {/* Planos */}
       <section>
-        <h2 className="mb-5 font-serif text-base text-forest">Planos disponíveis</h2>
+        <h2 className="mb-5 font-display text-base text-ink">Planos disponíveis</h2>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {plans.map((plan) => {
             const isCurrent = plan.tier === currentTier
@@ -161,16 +161,16 @@ export function SubscriptionPanel({ plans, subscription, currentTier, paymentsCo
                 key={plan.id}
                 className={cn(
                   'flex flex-col rounded-2xl border p-6 transition-all duration-300 ease-selah',
-                  isCurrent ? 'border-forest bg-forest/[0.04]' : 'border-border/70 bg-card hover:border-forest/25',
+                  isCurrent ? 'border-ink bg-ink/[0.04]' : 'border-border/70 bg-card hover:border-ink/25',
                 )}
               >
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <h3 className="font-serif text-[17px] text-forest">{plan.name}</h3>
+                  <h3 className="font-display text-[17px] text-ink">{plan.name}</h3>
                   {isCurrent && <Badge variant="success">Atual</Badge>}
                 </div>
 
                 <div className="flex items-baseline gap-1.5">
-                  <span className="font-serif text-[1.75rem] leading-none text-forest">
+                  <span className="font-display text-[1.75rem] leading-none text-ink">
                     {plan.price_cents === 0 ? 'R$ 0' : formatCurrency(plan.price_cents / 100)}
                   </span>
                   <span className="text-[13px] text-muted-foreground">/mês</span>
@@ -179,8 +179,8 @@ export function SubscriptionPanel({ plans, subscription, currentTier, paymentsCo
                 <ul className="mt-5 flex-1 space-y-2.5">
                   {plan.features.map((f) => (
                     <li key={f} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" aria-hidden />
-                      <span className="text-[13px] leading-relaxed text-forest/75">{f}</span>
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sun-600" aria-hidden />
+                      <span className="text-[13px] leading-relaxed text-ink/75">{f}</span>
                     </li>
                   ))}
                 </ul>
@@ -224,8 +224,8 @@ export function SubscriptionPanel({ plans, subscription, currentTier, paymentsCo
                     className={cn(
                       'rounded-xl border px-4 py-3 text-sm transition-colors',
                       billingType === value
-                        ? 'border-forest bg-forest/[0.05] font-medium text-forest'
-                        : 'border-border text-muted-foreground hover:border-forest/25',
+                        ? 'border-ink bg-ink/[0.05] font-medium text-ink'
+                        : 'border-border text-muted-foreground hover:border-ink/25',
                     )}
                   >
                     {label}

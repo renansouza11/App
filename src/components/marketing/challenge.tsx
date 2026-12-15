@@ -31,11 +31,11 @@ export function ChallengeSection() {
 
         <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-border/70 bg-border/70 sm:grid-cols-2">
           {FRICTIONS.map((item, i) => (
-            <div key={item.title} className="bg-paper p-8 md:p-10">
-              <span className="font-serif text-sm text-gold" aria-hidden>
+            <div key={item.title} className="bg-surface p-8 md:p-10">
+              <span className="font-display text-sm text-sun-600" aria-hidden>
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <h3 className="mt-4 font-serif text-xl leading-snug text-forest">{item.title}</h3>
+              <h3 className="mt-4 font-display text-xl leading-snug text-ink">{item.title}</h3>
               <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{item.body}</p>
             </div>
           ))}

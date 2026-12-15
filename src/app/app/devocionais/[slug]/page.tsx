@@ -52,7 +52,7 @@ export default async function DevotionalPage({ params }: { params: Promise<{ slu
     <div>
       <Link
         href="/app/devocionais"
-        className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-forest"
+        className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-ink"
       >
         <ArrowLeft className="h-4 w-4" /> Devocionais
       </Link>

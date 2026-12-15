@@ -13,7 +13,7 @@ export default async function OnboardingPage() {
   const name = firstName(ctx.profile.full_name)
 
   return (
-    <main className="min-h-dvh bg-cream">
+    <main className="min-h-dvh bg-background">
       <div className="mx-auto w-full max-w-[640px] px-5 py-10 sm:py-14">
         <Logo />
         <p className="mt-10 text-sm text-muted-foreground">

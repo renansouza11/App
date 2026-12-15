@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
+import { spring } from '@/lib/motion'
 
 const LINKS = [
   { href: '/admin', label: 'Visão geral', exact: true },
@@ -24,11 +26,18 @@ export function AdminNav() {
             href={link.href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'shrink-0 border-b-2 px-4 py-3 text-sm transition-colors',
-              active ? 'border-gold font-medium text-forest' : 'border-transparent text-muted-foreground hover:text-forest',
+              'relative shrink-0 px-4 py-3 text-sm transition-colors',
+              active ? 'font-medium text-ink' : 'text-muted-foreground hover:text-ink',
             )}
           >
             {link.label}
+            {active && (
+              <motion.span
+                layoutId="admin-nav-active"
+                transition={spring.snappy}
+                className="absolute inset-x-2 bottom-0 h-[3px] rounded-full bg-sun"
+              />
+            )}
           </Link>
         )
       })}

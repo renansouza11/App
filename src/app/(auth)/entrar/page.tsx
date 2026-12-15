@@ -29,7 +29,7 @@ function SignInForm() {
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label htmlFor="password">Senha</Label>
-          <Link href="/recuperar-senha" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-forest">
+          <Link href="/recuperar-senha" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-ink">
             Esqueci minha senha
           </Link>
         </div>
@@ -51,7 +51,7 @@ export default function EntrarPage() {
       footer={
         <>
           Ainda não tem conta?{' '}
-          <Link href="/cadastro" className="font-medium text-forest underline underline-offset-4">
+          <Link href="/cadastro" className="font-medium text-ink underline underline-offset-4">
             Criar gratuitamente
           </Link>
         </>

@@ -34,7 +34,7 @@ export function SiteHeader() {
     <header
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-all duration-500 ease-selah',
-        scrolled ? 'border-b border-forest/10 bg-cream/85 backdrop-blur-xl' : 'border-b border-transparent',
+        scrolled ? 'border-b border-ink/10 bg-surface/85 backdrop-blur-xl' : 'border-b border-transparent',
       )}
     >
       <nav className="selah-container flex h-[72px] items-center justify-between" aria-label="Principal">
@@ -49,7 +49,7 @@ export function SiteHeader() {
               href={link.href}
               className={cn(
                 'text-sm transition-colors duration-300',
-                scrolled ? 'text-forest/70 hover:text-forest' : 'text-cream/70 hover:text-cream',
+                scrolled ? 'text-ink/70 hover:text-ink' : 'text-surface/70 hover:text-surface',
               )}
             >
               {link.label}
@@ -58,7 +58,7 @@ export function SiteHeader() {
         </div>
 
         <div className="hidden items-center gap-3 md:flex">
-          <Button asChild variant="ghost" size="sm" className={cn(!scrolled && 'text-cream hover:bg-cream/10')}>
+          <Button asChild variant="ghost" size="sm" className={cn(!scrolled && 'text-surface hover:bg-surface/10')}>
             <Link href="/entrar">Entrar</Link>
           </Button>
           <Button asChild variant={scrolled ? 'default' : 'gold'} size="sm">
@@ -69,7 +69,7 @@ export function SiteHeader() {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className={cn('-mr-2 rounded-lg p-2 md:hidden', scrolled ? 'text-forest' : 'text-cream')}
+          className={cn('-mr-2 rounded-lg p-2 md:hidden', scrolled ? 'text-ink' : 'text-surface')}
           aria-label={open ? 'Fechar menu' : 'Abrir menu'}
           aria-expanded={open}
         >
@@ -78,14 +78,14 @@ export function SiteHeader() {
       </nav>
 
       {open && (
-        <div className="animate-fade-in border-t border-forest/10 bg-cream px-5 pb-8 pt-6 md:hidden">
+        <div className="animate-fade-in border-t border-ink/10 bg-surface px-5 pb-8 pt-6 md:hidden">
           <div className="flex flex-col gap-1">
             {LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="rounded-xl px-3 py-3.5 font-serif text-lg text-forest transition-colors hover:bg-forest/[0.05]"
+                className="rounded-xl px-3 py-3.5 font-display text-lg text-ink transition-colors hover:bg-ink/[0.05]"
               >
                 {link.label}
               </a>

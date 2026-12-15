@@ -39,7 +39,7 @@ export function ActivityRunner({ activityId, alreadyDone }: { activityId: string
 
   return (
     <div className="mt-10 border-t border-border/70 pt-8">
-      <Label htmlFor="activity-note" className="text-[11px] uppercase tracking-[0.16em] text-gold-600">
+      <Label htmlFor="activity-note" className="text-[11px] uppercase tracking-[0.16em] text-sun-600">
         Registro da família (opcional)
       </Label>
       <Textarea

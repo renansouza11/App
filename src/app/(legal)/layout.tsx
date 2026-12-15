@@ -5,7 +5,7 @@ import { SiteFooter } from '@/components/marketing/site-footer'
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-paper">
+    <div className="flex min-h-screen flex-col bg-surface">
       <header className="border-b border-border/70">
         <div className="selah-container flex h-20 items-center justify-between">
           <Link href="/" aria-label="SELAH — página inicial">
@@ -13,7 +13,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
           </Link>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm text-forest/70 transition-colors hover:text-forest"
+            className="inline-flex items-center gap-2 text-sm text-ink/70 transition-colors hover:text-ink"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Voltar

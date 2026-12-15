@@ -21,7 +21,7 @@ export default async function KidsContentPage({ params }: { params: Promise<{ sl
     <div className="mx-auto max-w-[680px]">
       <Link
         href="/app/familia/kids"
-        className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-forest"
+        className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-ink"
       >
         <ArrowLeft className="h-4 w-4" /> SELAH Kids
       </Link>
@@ -36,17 +36,17 @@ export default async function KidsContentPage({ params }: { params: Promise<{ sl
       </header>
 
       {content.body && (
-        <div className="mt-8 rounded-3xl border border-border/70 bg-paper p-7">
-          <p className="whitespace-pre-line text-[18px] leading-[1.8] text-forest/85">{content.body}</p>
+        <div className="mt-8 rounded-3xl bg-surface shadow-subtle p-7">
+          <p className="whitespace-pre-line text-[18px] leading-[1.8] text-ink/85">{content.body}</p>
           {content.scripture_reference && (
-            <p className="mt-6 text-sm text-gold-600">{content.scripture_reference}</p>
+            <p className="mt-6 text-sm text-sun-600">{content.scripture_reference}</p>
           )}
         </div>
       )}
 
       {content.questions?.length > 0 && (
         <div className="mt-8">
-          <h2 className="mb-4 font-serif text-lg text-forest">
+          <h2 className="mb-4 font-display text-lg text-ink">
             {content.kind === 'quiz' ? 'Vamos responder?' : 'Perguntas sobre a história'}
           </h2>
           <KidsQuiz questions={content.questions} />

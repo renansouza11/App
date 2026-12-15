@@ -1,87 +1,60 @@
+import { Lock } from 'lucide-react'
 import { PrayerJournal } from '@/components/app/prayer-journal'
+import { PrayerStats, CategoryBreakdown } from '@/components/app/prayer-stats'
+import { Reveal } from '@/components/motion/reveal'
 import { requireOnboarded } from '@/lib/auth'
-import { listPrayerEntries, summarize, CATEGORY_LABEL } from '@/lib/data/prayers'
+import { listPrayerEntries, summarize } from '@/lib/data/prayers'
 import { CATEGORY_SHORT_LABEL } from '@/lib/prayer-categories'
+import { listCompletedProgress } from '@/lib/data/devotionals'
+import { countCompletedJourneys } from '@/lib/data/journeys'
 
-export const metadata = { title: 'Diário de oração' }
+export const metadata = { title: 'Diário espiritual' }
 export const dynamic = 'force-dynamic'
 
 export default async function OracaoPage() {
   const ctx = await requireOnboarded()
-  const entries = await listPrayerEntries(ctx.userId)
+
+  const [entries, completed, journeysDone] = await Promise.all([
+    listPrayerEntries(ctx.userId),
+    listCompletedProgress(ctx.userId, 365),
+    countCompletedJourneys(ctx.userId),
+  ])
+
   const summary = summarize(entries)
 
-  const maxCategory = Math.max(1, ...summary.byCategory.map((c) => c.count))
+  // Dias distintos com devocional concluído — um dia com duas leituras conta uma vez.
+  const devotionalDays = new Set(
+    completed.map((p) => (p as { completed_on: string }).completed_on).filter(Boolean),
+  ).size
+
+  const metrics = [
+    { key: 'devocionais', label: 'Devoções', value: devotionalDays, color: 'bg-sun' },
+    { key: 'oracoes', label: 'Orações', value: summary.total - gratitudeCount(entries), color: 'bg-blush-300' },
+    { key: 'gratidao', label: 'Gratidão', value: gratitudeCount(entries), color: 'bg-olive' },
+    { key: 'jornadas', label: 'Jornadas', value: journeysDone, color: 'bg-lilac-300' },
+  ]
 
   return (
-    <div>
-      <header className="mb-8">
-        <h1 className="text-display-sm">Diário de oração</h1>
-        <p className="mt-2.5 text-[15px] text-muted-foreground">
+    <div className="space-y-6">
+      <Reveal className="text-center">
+        <h1 className="font-display text-display-sm font-bold text-ink">Diário espiritual</h1>
+        <p className="mx-auto mt-2 max-w-[40ch] text-[13px] leading-relaxed text-muted-foreground">
+          <Lock className="mr-1.5 inline-block h-3.5 w-3.5 -translate-y-px" aria-hidden />
           Um espaço privado. Nem a equipe do SELAH tem acesso a estes registros.
         </p>
-      </header>
+      </Reveal>
 
-      {/* Retrospectiva */}
-      <section className="mb-8 grid gap-5 lg:grid-cols-[1fr_1.4fr]">
-        <div className="rounded-2xl border border-border/70 bg-card p-6">
-          <h2 className="mb-5 font-serif text-base text-forest">Retrospectiva</h2>
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <p className="font-serif text-2xl text-forest">{summary.total}</p>
-              <p className="mt-1 text-[12px] leading-snug text-muted-foreground">registros</p>
-            </div>
-            <div>
-              <p className="font-serif text-2xl text-forest">{summary.answered}</p>
-              <p className="mt-1 text-[12px] leading-snug text-muted-foreground">respondidas</p>
-            </div>
-            <div>
-              <p className="font-serif text-2xl text-forest">{summary.thisMonth}</p>
-              <p className="mt-1 text-[12px] leading-snug text-muted-foreground">neste mês</p>
-            </div>
-          </div>
-        </div>
+      <PrayerStats total={summary.total} metrics={metrics} />
 
-        <div className="rounded-2xl border border-border/70 bg-card p-6">
-          <h2 className="mb-5 font-serif text-base text-forest">Por categoria</h2>
-          {summary.byCategory.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Seus registros aparecerão aqui agrupados por tema.</p>
-          ) : (
-            // `items-stretch` é necessário: com `items-end`, as colunas teriam
-            // altura de conteúdo e a barra, medida em porcentagem, não teria
-            // contra o que resolver.
-            <div className="flex h-[132px] items-stretch gap-3">
-              {summary.byCategory.map((c) => {
-                const height = Math.max(8, (c.count / maxCategory) * 86)
-                return (
-                <div key={c.category} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-                  <div className="relative w-full flex-1">
-                    <span
-                      className="absolute inset-x-0 text-center text-[11px] text-forest/70"
-                      style={{ bottom: `calc(${height}% + 4px)` }}
-                      aria-hidden
-                    >
-                      {c.count}
-                    </span>
-                    <div
-                      className="absolute inset-x-0 bottom-0 rounded-t-lg bg-gold/70 transition-all duration-700 ease-selah"
-                      style={{ height: `${height}%` }}
-                      role="img"
-                      aria-label={`${CATEGORY_LABEL[c.category]}: ${c.count}`}
-                    />
-                  </div>
-                  <span className="w-full break-words px-0.5 text-center text-[10px] leading-tight text-muted-foreground">
-                    {CATEGORY_SHORT_LABEL[c.category]}
-                  </span>
-                </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      </section>
+      <CategoryBreakdown
+        items={summary.byCategory.map((c) => ({ label: CATEGORY_SHORT_LABEL[c.category], count: c.count }))}
+      />
 
       <PrayerJournal entries={entries} />
     </div>
   )
+}
+
+function gratitudeCount(entries: { kind: string }[]) {
+  return entries.filter((e) => e.kind === 'gratidao').length
 }

@@ -23,7 +23,7 @@ export default async function JourneyPage({ params }: { params: Promise<{ slug: 
     <div className="mx-auto max-w-[760px]">
       <Link
         href="/app/jornadas"
-        className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-forest"
+        className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-ink"
       >
         <ArrowLeft className="h-4 w-4" /> Jornadas
       </Link>
@@ -34,14 +34,14 @@ export default async function JourneyPage({ params }: { params: Promise<{ slug: 
           {journey.is_premium && <Badge variant="gold">Assinantes</Badge>}
         </div>
         <h1 className="mt-4 text-display-md text-balance">{journey.title}</h1>
-        {journey.subtitle && <p className="mt-2 text-[15px] text-gold-600">{journey.subtitle}</p>}
+        {journey.subtitle && <p className="mt-2 text-[15px] text-ink/65">{journey.subtitle}</p>}
         {journey.description && (
           <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">{journey.description}</p>
         )}
         {journey.objective && (
-          <div className="mt-6 rounded-xl border border-border/70 bg-paper p-5">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-gold-600">Objetivo</p>
-            <p className="mt-2 text-[15px] leading-relaxed text-forest/85">{journey.objective}</p>
+          <div className="mt-6 rounded-2xl bg-surface shadow-subtle p-5">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-sun-600">Objetivo</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink/85">{journey.objective}</p>
           </div>
         )}
       </header>

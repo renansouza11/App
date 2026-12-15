@@ -69,33 +69,33 @@ export function Pricing() {
               className={cn(
                 'relative flex flex-col rounded-2xl border p-7 transition-all duration-500 ease-selah',
                 plan.highlighted
-                  ? 'border-forest bg-forest text-cream shadow-lifted lg:-my-4 lg:py-11'
-                  : 'border-border/70 bg-paper hover:border-forest/25 hover:shadow-soft',
+                  ? 'border-ink bg-ink text-surface shadow-lifted lg:-my-4 lg:py-11'
+                  : 'border-border/70 bg-surface hover:border-ink/25 hover:shadow-soft',
               )}
             >
               {plan.highlighted && (
-                <span className="absolute -top-3 left-7 rounded-full bg-gold px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-forest">
+                <span className="absolute -top-3 left-7 rounded-full bg-sun px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-ink">
                   Mais escolhido
                 </span>
               )}
 
-              <h3 className={cn('font-serif text-lg', plan.highlighted && 'text-cream')}>{plan.name}</h3>
-              <p className={cn('mt-1.5 text-[13px] leading-relaxed', plan.highlighted ? 'text-cream/60' : 'text-muted-foreground')}>
+              <h3 className={cn('font-display text-lg', plan.highlighted && 'text-surface')}>{plan.name}</h3>
+              <p className={cn('mt-1.5 text-[13px] leading-relaxed', plan.highlighted ? 'text-surface/60' : 'text-muted-foreground')}>
                 {plan.tagline}
               </p>
 
               <div className="mt-6 flex items-baseline gap-1.5">
-                <span className={cn('font-serif text-[2.1rem] leading-none', plan.highlighted ? 'text-cream' : 'text-forest')}>
+                <span className={cn('font-display text-[2.1rem] leading-none', plan.highlighted ? 'text-surface' : 'text-ink')}>
                   {plan.price === 0 ? 'R$ 0' : formatCurrency(plan.price)}
                 </span>
-                <span className={cn('text-sm', plan.highlighted ? 'text-cream/50' : 'text-muted-foreground')}>/mês</span>
+                <span className={cn('text-sm', plan.highlighted ? 'text-surface/50' : 'text-muted-foreground')}>/mês</span>
               </div>
 
               <ul className="mt-7 flex-1 space-y-3">
                 {plan.features.map((f) => (
                   <li key={f} className="flex items-start gap-2.5">
-                    <Check className={cn('mt-0.5 h-4 w-4 shrink-0', plan.highlighted ? 'text-gold-300' : 'text-gold')} aria-hidden />
-                    <span className={cn('text-[13px] leading-relaxed', plan.highlighted ? 'text-cream/80' : 'text-forest/75')}>{f}</span>
+                    <Check className={cn('mt-0.5 h-4 w-4 shrink-0', plan.highlighted ? 'text-sun-300' : 'text-sun-600')} aria-hidden />
+                    <span className={cn('text-[13px] leading-relaxed', plan.highlighted ? 'text-surface/80' : 'text-ink/75')}>{f}</span>
                   </li>
                 ))}
               </ul>

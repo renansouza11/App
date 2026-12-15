@@ -16,14 +16,14 @@ export function SectionHeading({ eyebrow, title, description, align = 'left', to
       {eyebrow && (
         <div className={cn('mb-4 flex items-center gap-3', align === 'center' && 'justify-center')}>
           <span className="rule-gold" aria-hidden />
-          <span className={cn('text-xs font-medium uppercase tracking-[0.18em]', tone === 'light' ? 'text-gold-200' : 'text-gold-600')}>
+          <span className={cn('text-xs font-medium uppercase tracking-[0.18em]', tone === 'light' ? 'text-sun-200' : 'text-sun-600')}>
             {eyebrow}
           </span>
         </div>
       )}
-      <h2 className={cn('text-display-md text-balance', tone === 'light' && 'text-cream')}>{title}</h2>
+      <h2 className={cn('text-display-md text-balance', tone === 'light' && 'text-surface')}>{title}</h2>
       {description && (
-        <p className={cn('mt-4 text-base leading-relaxed', tone === 'light' ? 'text-cream/70' : 'text-muted-foreground')}>{description}</p>
+        <p className={cn('mt-4 text-base leading-relaxed', tone === 'light' ? 'text-surface/70' : 'text-muted-foreground')}>{description}</p>
       )}
     </div>
   )

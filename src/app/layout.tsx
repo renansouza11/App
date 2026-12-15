@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from 'next'
-import { Fraunces, Inter } from 'next/font/google'
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import { Toaster } from 'sonner'
+import { MotionProvider } from '@/components/motion/motion-provider'
 import './globals.css'
 
-const fraunces = Fraunces({
+/* Display geométrica e moderna — títulos, números e rótulos de destaque. */
+const display = Plus_Jakarta_Sans({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-fraunces',
-  axes: ['SOFT', 'WONK', 'opsz'],
+  variable: '--font-display',
 })
 
 const inter = Inter({
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#233D32',
+  themeColor: '#E8E4E1',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -44,20 +45,20 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${fraunces.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang="pt-BR" className={`${display.variable} ${inter.variable}`} suppressHydrationWarning>
       <body>
         <a
           href="#conteudo"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-forest focus:px-5 focus:py-3 focus:text-sm focus:text-cream"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-sm focus:text-surface"
         >
           Pular para o conteúdo
         </a>
-        {children}
+        <MotionProvider>{children}</MotionProvider>
         <Toaster
           position="top-center"
           toastOptions={{
             classNames: {
-              toast: 'rounded-xl border border-border bg-card text-forest shadow-lifted font-sans',
+              toast: 'rounded-2xl border border-border bg-card text-ink shadow-lifted font-sans',
               description: 'text-muted-foreground',
             },
           }}

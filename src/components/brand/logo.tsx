@@ -17,9 +17,9 @@ export function SelahMark({ className }: { className?: string }) {
 
 export function Logo({ className, tone = 'dark' }: { className?: string; tone?: 'dark' | 'light' }) {
   return (
-    <span className={cn('inline-flex items-center gap-2.5', tone === 'light' ? 'text-cream' : 'text-forest', className)}>
-      <SelahMark className={tone === 'light' ? 'text-gold-300' : 'text-gold'} />
-      <span className="font-serif text-[1.35rem] font-medium tracking-[0.18em]">SELAH</span>
+    <span className={cn('inline-flex items-center gap-2.5', tone === 'light' ? 'text-surface' : 'text-ink', className)}>
+      <SelahMark className={tone === 'light' ? 'text-sun-300' : 'text-sun-600'} />
+      <span className="font-display text-[1.35rem] font-medium tracking-[0.18em]">SELAH</span>
     </span>
   )
 }

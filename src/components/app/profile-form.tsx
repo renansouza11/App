@@ -52,8 +52,8 @@ export function ProfileForm({ profile, preferences }: { profile: Profile; prefer
 
   return (
     <div className="space-y-6">
-      <form onSubmit={saveProfile} className="rounded-2xl border border-border/70 bg-card p-6">
-        <h2 className="font-serif text-base text-forest">Dados da conta</h2>
+      <form onSubmit={saveProfile} className="rounded-3xl bg-card shadow-subtle p-6">
+        <h2 className="font-display text-base text-ink">Dados da conta</h2>
 
         <div className="mt-5 space-y-5">
           <div className="space-y-2">
@@ -71,7 +71,7 @@ export function ProfileForm({ profile, preferences }: { profile: Profile; prefer
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-border p-4">
             <div>
-              <p className="text-sm font-medium text-forest">Lembrete diário</p>
+              <p className="text-sm font-medium text-ink">Lembrete diário</p>
               <p className="mt-0.5 text-[13px] text-muted-foreground">
                 Um aviso discreto no horário que você escolher. Sem cobrança, sem culpa.
               </p>
@@ -96,15 +96,15 @@ export function ProfileForm({ profile, preferences }: { profile: Profile; prefer
         <Button type="submit" loading={pending} className="mt-6">Salvar dados</Button>
       </form>
 
-      <form id="preferencias" onSubmit={savePreferences} className="scroll-mt-24 rounded-2xl border border-border/70 bg-card p-6">
-        <h2 className="font-serif text-base text-forest">Preferências espirituais</h2>
+      <form id="preferencias" onSubmit={savePreferences} className="scroll-mt-24 rounded-3xl bg-card shadow-subtle p-6">
+        <h2 className="font-display text-base text-ink">Preferências espirituais</h2>
         <p className="mt-1 text-[13px] text-muted-foreground">
           Usamos estas respostas para escolher o conteúdo que aparece primeiro.
         </p>
 
         <div className="mt-6 space-y-6">
           <fieldset>
-            <legend className="text-sm font-medium text-forest">Objetivos</legend>
+            <legend className="text-sm font-medium text-ink">Objetivos</legend>
             <div className="mt-3 flex flex-wrap gap-2">
               {GOALS.map((g) => (
                 <button
@@ -115,8 +115,8 @@ export function ProfileForm({ profile, preferences }: { profile: Profile; prefer
                   className={cn(
                     'rounded-full border px-4 py-2 text-[13px] transition-colors',
                     goals.includes(g.value)
-                      ? 'border-forest bg-forest text-cream'
-                      : 'border-border bg-paper text-forest/70 hover:border-forest/30',
+                      ? 'border-ink bg-ink text-surface'
+                      : 'border-border bg-surface text-ink/70 hover:border-ink/30',
                   )}
                 >
                   {g.label}
@@ -126,7 +126,7 @@ export function ProfileForm({ profile, preferences }: { profile: Profile; prefer
           </fieldset>
 
           <fieldset>
-            <legend className="text-sm font-medium text-forest">Tempo diário</legend>
+            <legend className="text-sm font-medium text-ink">Tempo diário</legend>
             <div className="mt-3 flex flex-wrap gap-2">
               {DAILY_MINUTES.map((d) => (
                 <button
@@ -137,8 +137,8 @@ export function ProfileForm({ profile, preferences }: { profile: Profile; prefer
                   className={cn(
                     'rounded-full border px-4 py-2 text-[13px] transition-colors',
                     dailyMinutes === d.value
-                      ? 'border-forest bg-forest text-cream'
-                      : 'border-border bg-paper text-forest/70 hover:border-forest/30',
+                      ? 'border-ink bg-ink text-surface'
+                      : 'border-border bg-surface text-ink/70 hover:border-ink/30',
                   )}
                 >
                   {d.label}
@@ -148,7 +148,7 @@ export function ProfileForm({ profile, preferences }: { profile: Profile; prefer
           </fieldset>
 
           <fieldset>
-            <legend className="text-sm font-medium text-forest">Foco da experiência</legend>
+            <legend className="text-sm font-medium text-ink">Foco da experiência</legend>
             <div className="mt-3 flex flex-wrap gap-2">
               {EXPERIENCE_MODES.map((e) => (
                 <button
@@ -159,8 +159,8 @@ export function ProfileForm({ profile, preferences }: { profile: Profile; prefer
                   className={cn(
                     'rounded-full border px-4 py-2 text-[13px] transition-colors',
                     experienceMode === e.value
-                      ? 'border-forest bg-forest text-cream'
-                      : 'border-border bg-paper text-forest/70 hover:border-forest/30',
+                      ? 'border-ink bg-ink text-surface'
+                      : 'border-border bg-surface text-ink/70 hover:border-ink/30',
                   )}
                 >
                   {e.label}

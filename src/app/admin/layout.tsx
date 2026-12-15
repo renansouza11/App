@@ -10,18 +10,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   await requireAdmin()
 
   return (
-    <div className="min-h-dvh bg-cream">
-      <header className="border-b border-border/70 bg-paper">
+    <div className="min-h-dvh bg-background">
+      <header className="border-b border-border/70 bg-surface">
         <div className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4 px-5 py-4 lg:px-10">
           <div className="flex items-center gap-4">
             <Logo />
-            <span className="hidden rounded-full bg-forest/[0.07] px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-forest sm:inline">
+            <span className="hidden rounded-full bg-ink/[0.07] px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-ink sm:inline">
               Administração
             </span>
           </div>
           <Link
             href="/app"
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-forest"
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-ink"
           >
             <ArrowLeft className="h-4 w-4" /> Voltar ao app
           </Link>

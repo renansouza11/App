@@ -20,7 +20,7 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="como-funciona" className="scroll-mt-20 bg-paper py-24 md:py-32">
+    <section id="como-funciona" className="scroll-mt-20 bg-surface py-24 md:py-32">
       <div className="selah-container">
         <SectionHeading
           eyebrow="Como funciona"
@@ -37,10 +37,10 @@ export function HowItWorks() {
 
           {STEPS.map((s) => (
             <div key={s.step} className="relative text-center md:text-left">
-              <div className="mx-auto mb-7 flex h-[68px] w-[68px] items-center justify-center rounded-full border border-gold/30 bg-cream md:mx-0">
-                <span className="font-serif text-xs uppercase tracking-[0.1em] text-gold-600">{s.step}</span>
+              <div className="mx-auto mb-7 flex h-[68px] w-[68px] items-center justify-center rounded-full border border-sun/30 bg-surface md:mx-0">
+                <span className="font-display text-xs uppercase tracking-[0.1em] text-sun-600">{s.step}</span>
               </div>
-              <h3 className="font-serif text-xl text-forest">{s.title}</h3>
+              <h3 className="font-display text-xl text-ink">{s.title}</h3>
               <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{s.body}</p>
             </div>
           ))}

@@ -30,7 +30,7 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border/70 bg-cream py-16">
+    <footer className="border-t border-border/70 bg-surface py-16">
       <div className="selah-container">
         <div className="grid gap-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div>
@@ -42,11 +42,11 @@ export function SiteFooter() {
 
           {COLUMNS.map((col) => (
             <div key={col.title}>
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-gold-600">{col.title}</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-sun-600">{col.title}</p>
               <ul className="mt-4 space-y-2.5">
                 {col.links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="text-sm text-forest/70 transition-colors hover:text-forest">
+                    <Link href={link.href} className="text-sm text-ink/70 transition-colors hover:text-ink">
                       {link.label}
                     </Link>
                   </li>

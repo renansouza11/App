@@ -1,11 +1,14 @@
 import Link from 'next/link'
-import { ArrowRight, BookOpen, Compass, Flame, HandHeart, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, BookOpen, Compass, HandHeart, NotebookPen, Sparkles, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { EmptyState } from '@/components/ui/empty-state'
 import { WeekStrip } from '@/components/app/week-strip'
-import { StatCard } from '@/components/app/stat-card'
+import { MomentCard, StreakRail } from '@/components/app/moment-card'
+import { QuickMoments } from '@/components/app/quick-moments'
+import { Reveal, RevealGroup, RevealItem } from '@/components/motion/reveal'
+import { AnimatedNumber } from '@/components/motion/animated-number'
 import { requireOnboarded } from '@/lib/auth'
 import { capabilitiesFor } from '@/lib/plans'
 import { getTodayDevotional, getWeekActivity, getStreak, getProgressFor } from '@/lib/data/devotionals'
@@ -23,6 +26,22 @@ function audienceFor(mode: string | undefined, hasChildren: boolean): Devotional
   if (mode === 'familia') return 'family'
   if (mode === 'ambos' && hasChildren) return 'family'
   return 'individual'
+}
+
+function SectionTitle({ children, href, linkLabel = 'Ver todas' }: { children: React.ReactNode; href?: string; linkLabel?: string }) {
+  return (
+    <div className="mb-3.5 flex items-center justify-between gap-3">
+      <h2 className="font-display text-[17px] font-bold text-ink">{children}</h2>
+      {href && (
+        <Link
+          href={href}
+          className="text-[13px] font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-ink hover:underline"
+        >
+          {linkLabel}
+        </Link>
+      )}
+    </div>
+  )
 }
 
 export default async function DashboardPage() {
@@ -48,209 +67,202 @@ export default async function DashboardPage() {
   const goals = ctx.preferences?.goals ?? []
 
   return (
-    <div className="space-y-6">
-      {/* Cartão principal — o devocional de hoje */}
-      <section className="overflow-hidden rounded-[1.75rem] forest-surface">
-        <div className="p-7 md:p-9">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-gold-300">
-            Seu momento com Deus começa aqui
-          </p>
+    <div className="space-y-8">
+      {/* Semana */}
+      <Reveal className="rounded-3xl bg-card p-4 shadow-subtle sm:p-5">
+        <WeekStrip completedDates={weekDates} />
+      </Reveal>
 
-          {devotional ? (
-            <>
-              <h2 className="mt-4 max-w-2xl text-display-sm text-balance text-cream">{devotional.title}</h2>
-
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-cream/60">
-                <span>{devotional.scripture_reference}</span>
-                <span aria-hidden>·</span>
-                <span>{devotional.reading_minutes} min de leitura</span>
-                {devotional.theme && (
-                  <>
-                    <span aria-hidden>·</span>
-                    <span>{devotional.theme}</span>
-                  </>
-                )}
-              </div>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Button asChild variant="gold" size="lg">
-                  <Link href={`/app/devocionais/${devotional.slug ?? devotional.id}`}>
-                    {progress ? 'Reler devocional' : 'Começar devocional'}
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-                {progress && (
-                  <Badge variant="light">Concluído hoje</Badge>
-                )}
-              </div>
-            </>
-          ) : (
-            <div className="mt-5">
-              <h2 className="text-display-sm text-cream">Nenhum devocional disponível ainda</h2>
-              <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-cream/60">
-                O catálogo ainda não tem conteúdo publicado para o seu perfil. Assim que houver, ele aparece aqui.
-              </p>
-            </div>
-          )}
+      {/* Cartão principal */}
+      <section>
+        <div className="flex gap-3">
+          <div className="min-w-0 flex-1">
+            <MomentCard
+              title={devotional?.title}
+              scripture={devotional?.scripture_reference}
+              minutes={devotional?.reading_minutes}
+              theme={devotional?.theme}
+              href={devotional ? `/app/devocionais/${devotional.slug ?? devotional.id}` : undefined}
+              done={Boolean(progress)}
+            />
+          </div>
+          <StreakRail streak={streak} />
         </div>
       </section>
 
-      {/* Semana e números */}
-      <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
-        <section className="rounded-2xl border border-border/70 bg-card p-6">
-          <div className="mb-5 flex items-center justify-between">
-            <h3 className="font-serif text-base text-forest">Sua semana</h3>
-            <span className="text-xs text-muted-foreground">{weekDates.length} de 7 dias</span>
-          </div>
-          <WeekStrip completedDates={weekDates} />
-        </section>
+      {/* Pequenos momentos */}
+      <section>
+        <SectionTitle>Pequenos momentos</SectionTitle>
+        <QuickMoments />
+      </section>
 
-        <div className="grid grid-cols-2 gap-5">
-          <StatCard icon={<Flame className="h-[18px] w-[18px]" />} value={`${streak}`} label={streak === 1 ? 'dia de constância' : 'dias de constância'} />
-          <StatCard icon={<HandHeart className="h-[18px] w-[18px]" />} value={`${prayerSummary.answered}`} label="orações respondidas" />
-        </div>
-      </div>
+      {/* Números reais do mês */}
+      <RevealGroup className="grid grid-cols-3 gap-3" whenVisible>
+        {[
+          { value: streak, label: streak === 1 ? 'dia seguido' : 'dias seguidos', tint: 'bg-sun-100' },
+          { value: prayerSummary.answered, label: 'orações respondidas', tint: 'bg-olive-100' },
+          { value: prayerSummary.thisMonth, label: 'registros neste mês', tint: 'bg-lilac-100' },
+        ].map((stat) => (
+          <RevealItem key={stat.label} className={`rounded-3xl ${stat.tint} p-4`}>
+            <p className="font-display text-[30px] font-bold leading-none text-ink">
+              <AnimatedNumber value={stat.value} />
+            </p>
+            <p className="mt-2 text-[12px] leading-snug text-ink/60">{stat.label}</p>
+          </RevealItem>
+        ))}
+      </RevealGroup>
 
       {/* Jornada + família */}
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className="rounded-2xl border border-border/70 bg-card p-6">
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <h3 className="font-serif text-base text-forest">Jornada em andamento</h3>
-            <Link href="/app/jornadas" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-forest">
-              Ver todas
-            </Link>
-          </div>
-
-          {activeJourney ? (
-            <div>
-              <p className="font-serif text-lg leading-snug text-forest">{activeJourney.journey.title}</p>
-              <p className="mt-1.5 text-sm text-muted-foreground">
-                Dia {activeJourney.current_day} de {activeJourney.journey.duration_days}
-              </p>
-              <Progress
-                className="mt-4"
-                value={(activeJourney.completed_days.length / activeJourney.journey.duration_days) * 100}
-              />
-              <Button asChild variant="subtle" size="sm" className="mt-5">
-                <Link href={`/app/jornadas/${activeJourney.journey.slug ?? activeJourney.journey_id}`}>
-                  Continuar jornada
-                </Link>
-              </Button>
-            </div>
-          ) : (
-            <EmptyState
-              icon={<Compass className="h-5 w-5" />}
-              title="Nenhuma jornada iniciada"
-              description="Escolha um caminho de 7 a 30 dias e acompanhe o progresso."
-              action={
-                <Button asChild variant="subtle" size="sm">
-                  <Link href="/app/jornadas">Explorar jornadas</Link>
+        <Reveal whenVisible>
+          <SectionTitle href="/app/jornadas">Jornada em andamento</SectionTitle>
+          <div className="rounded-3xl bg-card p-6 shadow-subtle">
+            {activeJourney ? (
+              <div>
+                <p className="font-display text-[18px] font-bold leading-snug text-ink">{activeJourney.journey.title}</p>
+                <p className="mt-1.5 text-[13px] text-muted-foreground">
+                  Dia {activeJourney.current_day} de {activeJourney.journey.duration_days}
+                </p>
+                <Progress
+                  className="mt-4"
+                  value={(activeJourney.completed_days.length / activeJourney.journey.duration_days) * 100}
+                />
+                <Button asChild variant="subtle" size="sm" className="mt-5">
+                  <Link href={`/app/jornadas/${activeJourney.journey.slug ?? activeJourney.journey_id}`}>
+                    Continuar jornada
+                  </Link>
                 </Button>
-              }
-              className="border-0 px-0 py-6"
-            />
-          )}
-        </section>
-
-        <section className="rounded-2xl border border-border/70 bg-card p-6">
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <h3 className="font-serif text-base text-forest">Próxima atividade em família</h3>
-            {caps.canAccessFamily && (
-              <Link href="/app/familia" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-forest">
-                Ver todas
-              </Link>
+              </div>
+            ) : (
+              <EmptyState
+                icon={<Compass className="h-5 w-5" />}
+                title="Nenhuma jornada iniciada"
+                description="Escolha um caminho de 7 a 30 dias e acompanhe o progresso."
+                action={
+                  <Button asChild variant="subtle" size="sm">
+                    <Link href="/app/jornadas">Explorar jornadas</Link>
+                  </Button>
+                }
+                className="border-0 px-0 py-4"
+              />
             )}
           </div>
+        </Reveal>
 
-          {!caps.canAccessFamily ? (
-            <div className="rounded-xl border border-gold/25 bg-gold/[0.06] p-5">
-              <p className="text-[15px] font-medium text-forest">Disponível no plano Família</p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-                Atividades, devocionais para casais e o SELAH Kids.
-              </p>
-              <Button asChild size="sm" className="mt-4">
-                <Link href="/app/assinatura">Conhecer o plano</Link>
-              </Button>
-            </div>
-          ) : nextActivity ? (
-            <div>
-              <p className="font-serif text-lg leading-snug text-forest">{nextActivity.title}</p>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{nextActivity.description}</p>
-              <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">
-                <span>{nextActivity.duration_minutes} min</span>
-                {nextActivity.theme && (<><span aria-hidden>·</span><span>{nextActivity.theme}</span></>)}
+        <Reveal whenVisible>
+          <SectionTitle href={caps.canAccessFamily ? '/app/familia' : undefined}>Próxima em família</SectionTitle>
+          <div className="rounded-3xl bg-card p-6 shadow-subtle">
+            {!caps.canAccessFamily ? (
+              <div className="rounded-2xl bg-sun/20 p-5">
+                <p className="text-[15px] font-bold text-ink">Disponível no plano Família</p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-ink/65">
+                  Atividades, devocionais para casais e o SELAH Kids.
+                </p>
+                <Button asChild size="sm" className="mt-4">
+                  <Link href="/app/assinatura">Conhecer o plano</Link>
+                </Button>
               </div>
-              <Button asChild variant="subtle" size="sm" className="mt-5">
-                <Link href={`/app/familia/${nextActivity.slug ?? nextActivity.id}`}>Abrir atividade</Link>
-              </Button>
-            </div>
-          ) : (
-            <EmptyState
-              icon={<Users className="h-5 w-5" />}
-              title="Nada agendado"
-              description="Explore as experiências e escolha uma para fazer com a sua família."
-              className="border-0 px-0 py-6"
-            />
-          )}
-        </section>
+            ) : nextActivity ? (
+              <div>
+                <p className="font-display text-[18px] font-bold leading-snug text-ink">{nextActivity.title}</p>
+                <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">{nextActivity.description}</p>
+                <div className="mt-4 flex items-center gap-3 text-[12px] text-muted-foreground">
+                  <span>{nextActivity.duration_minutes} min</span>
+                  {nextActivity.theme && (<><span aria-hidden>·</span><span>{nextActivity.theme}</span></>)}
+                </div>
+                <Button asChild variant="subtle" size="sm" className="mt-5">
+                  <Link href={`/app/familia/${nextActivity.slug ?? nextActivity.id}`}>Abrir atividade</Link>
+                </Button>
+              </div>
+            ) : (
+              <EmptyState
+                icon={<Users className="h-5 w-5" />}
+                title="Nada agendado"
+                description="Explore as experiências e escolha uma para fazer com a sua família."
+                className="border-0 px-0 py-4"
+              />
+            )}
+          </div>
+        </Reveal>
       </div>
 
       {/* Diário + recomendações */}
-      <div className="grid gap-5 lg:grid-cols-[1fr_1.3fr]">
-        <section className="rounded-2xl border border-border/70 bg-card p-6">
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <h3 className="font-serif text-base text-forest">Diário de oração</h3>
-            <Link href="/app/oracao" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-forest">
-              Abrir
-            </Link>
-          </div>
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <p className="font-serif text-xl text-forest">{prayerSummary.total}</p>
-              <p className="mt-1 text-[12px] leading-snug text-muted-foreground">registros</p>
-            </div>
-            <div>
-              <p className="font-serif text-xl text-forest">{prayerSummary.answered}</p>
-              <p className="mt-1 text-[12px] leading-snug text-muted-foreground">respondidas</p>
-            </div>
-            <div>
-              <p className="font-serif text-xl text-forest">{prayerSummary.thisMonth}</p>
-              <p className="mt-1 text-[12px] leading-snug text-muted-foreground">neste mês</p>
-            </div>
-          </div>
-          <Button asChild variant="subtle" size="sm" className="mt-6 w-full">
-            <Link href="/app/oracao">Registrar um pedido</Link>
-          </Button>
-        </section>
-
-        <section className="rounded-2xl border border-border/70 bg-card p-6">
-          <h3 className="mb-5 font-serif text-base text-forest">Recomendado para você</h3>
-          {goals.length > 0 && (
-            <div className="mb-5 flex flex-wrap gap-2">
-              {goals.slice(0, 3).map((g) => (
-                <Badge key={g} variant="muted">{GOAL_LABEL[g] ?? g}</Badge>
+      <div className="grid gap-5 lg:grid-cols-[1fr_1.25fr]">
+        <Reveal whenVisible>
+          <SectionTitle href="/app/oracao" linkLabel="Abrir">Diário de oração</SectionTitle>
+          <div className="rounded-3xl bg-card p-6 shadow-subtle">
+            <div className="grid grid-cols-3 gap-4">
+              {[
+                { v: prayerSummary.total, l: 'registros' },
+                { v: prayerSummary.answered, l: 'respondidas' },
+                { v: prayerSummary.thisMonth, l: 'neste mês' },
+              ].map((s) => (
+                <div key={s.l}>
+                  <p className="font-display text-[22px] font-bold text-ink">
+                    <AnimatedNumber value={s.v} />
+                  </p>
+                  <p className="mt-1 text-[12px] leading-snug text-muted-foreground">{s.l}</p>
+                </div>
               ))}
             </div>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Link
-              href="/app/devocionais"
-              className="group rounded-xl border border-border/70 p-4 transition-colors hover:border-forest/25 hover:bg-forest/[0.03]"
-            >
-              <BookOpen className="h-[18px] w-[18px] text-gold" aria-hidden />
-              <p className="mt-3 text-[14px] font-medium text-forest">Biblioteca de devocionais</p>
-              <p className="mt-1 text-[12px] leading-snug text-muted-foreground">Releia, favorite e acompanhe o histórico.</p>
-            </Link>
-            <Link
-              href="/app/jornadas"
-              className="group rounded-xl border border-border/70 p-4 transition-colors hover:border-forest/25 hover:bg-forest/[0.03]"
-            >
-              <Sparkles className="h-[18px] w-[18px] text-gold" aria-hidden />
-              <p className="mt-3 text-[14px] font-medium text-forest">Começar uma jornada</p>
-              <p className="mt-1 text-[12px] leading-snug text-muted-foreground">De 7 a 30 dias, com progresso registrado.</p>
-            </Link>
+            <Button asChild size="sm" className="mt-6 w-full">
+              <Link href="/app/oracao?novo=pedido">
+                <NotebookPen className="h-4 w-4" /> Registrar um pedido
+              </Link>
+            </Button>
           </div>
-        </section>
+        </Reveal>
+
+        <Reveal whenVisible>
+          <SectionTitle>Recomendado para você</SectionTitle>
+          <div className="rounded-3xl bg-card p-6 shadow-subtle">
+            {goals.length > 0 && (
+              <div className="mb-5 flex flex-wrap gap-2">
+                {goals.slice(0, 3).map((g) => (
+                  <Badge key={g} variant="muted">{GOAL_LABEL[g] ?? g}</Badge>
+                ))}
+              </div>
+            )}
+            <RevealGroup className="grid gap-3 sm:grid-cols-2" whenVisible>
+              {[
+                {
+                  href: '/app/devocionais',
+                  icon: BookOpen,
+                  title: 'Biblioteca de devocionais',
+                  text: 'Releia, favorite e acompanhe o histórico.',
+                  tint: 'bg-blush-100',
+                },
+                {
+                  href: '/app/jornadas',
+                  icon: Sparkles,
+                  title: 'Começar uma jornada',
+                  text: 'De 7 a 30 dias, com progresso registrado.',
+                  tint: 'bg-lilac-100',
+                },
+              ].map((c) => (
+                <RevealItem key={c.href}>
+                  <Link
+                    href={c.href}
+                    className={`group flex h-full flex-col rounded-2xl ${c.tint} p-4 transition-all duration-300 ease-selah hover:-translate-y-1 hover:shadow-soft active:scale-[0.98]`}
+                  >
+                    <c.icon className="h-[18px] w-[18px] text-ink/70" aria-hidden />
+                    <p className="mt-3 text-[14px] font-bold text-ink">{c.title}</p>
+                    <p className="mt-1 text-[12px] leading-snug text-ink/60">{c.text}</p>
+                    <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-ink/70">
+                      Abrir
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                    </span>
+                  </Link>
+                </RevealItem>
+              ))}
+            </RevealGroup>
+          </div>
+        </Reveal>
+      </div>
+
+      <div className="flex items-center gap-2 pt-1 text-[12px] text-muted-foreground">
+        <HandHeart className="h-3.5 w-3.5" aria-hidden />
+        <span>Seus registros de oração são privados. Nem a equipe do SELAH tem acesso a eles.</span>
       </div>
     </div>
   )

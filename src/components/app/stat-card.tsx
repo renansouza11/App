@@ -13,9 +13,9 @@ export function StatCard({
   className?: string
 }) {
   return (
-    <div className={cn('rounded-2xl border border-border/70 bg-card p-5', className)}>
-      {icon && <div className="mb-3 text-gold" aria-hidden>{icon}</div>}
-      <p className="font-serif text-2xl leading-none text-forest">{value}</p>
+    <div className={cn('rounded-3xl bg-card shadow-subtle p-5', className)}>
+      {icon && <div className="mb-3 text-sun-600" aria-hidden>{icon}</div>}
+      <p className="font-display text-2xl leading-none text-ink">{value}</p>
       <p className="mt-2 text-[13px] leading-snug text-muted-foreground">{label}</p>
     </div>
   )

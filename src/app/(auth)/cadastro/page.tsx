@@ -20,7 +20,7 @@ export default function CadastroPage() {
       footer={
         <>
           Já tem uma conta?{' '}
-          <Link href="/entrar" className="font-medium text-forest underline underline-offset-4">
+          <Link href="/entrar" className="font-medium text-ink underline underline-offset-4">
             Entrar
           </Link>
         </>

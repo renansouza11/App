@@ -11,8 +11,8 @@ function FeatureList({ items, tone = 'dark' }: { items: string[]; tone?: 'dark' 
     <ul className="mt-7 space-y-3">
       {items.map((item) => (
         <li key={item} className="flex items-start gap-3">
-          <span className={cn('mt-[9px] h-1 w-4 shrink-0 rounded-full', tone === 'light' ? 'bg-gold-300' : 'bg-gold')} aria-hidden />
-          <span className={cn('text-[15px] leading-relaxed', tone === 'light' ? 'text-cream/75' : 'text-muted-foreground')}>
+          <span className={cn('mt-[9px] h-1 w-4 shrink-0 rounded-full', tone === 'light' ? 'bg-sun-300' : 'bg-sun')} aria-hidden />
+          <span className={cn('text-[15px] leading-relaxed', tone === 'light' ? 'text-surface/75' : 'text-muted-foreground')}>
             {item}
           </span>
         </li>
@@ -73,10 +73,10 @@ export function JourneysSection() {
             <Badge variant="light" className="mb-5">
               <Sparkles /> Jornadas espirituais
             </Badge>
-            <h2 className="text-display-md text-balance text-cream">
+            <h2 className="text-display-md text-balance text-surface">
               Caminhos com início, meio e fim.
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-cream/70">
+            <p className="mt-5 text-base leading-relaxed text-surface/70">
               Jornadas de 7 a 30 dias com etapas diárias, perguntas e atividades. Você sabe exatamente onde está e
               quanto falta — a constância deixa de depender de memória.
             </p>
@@ -94,14 +94,14 @@ export function JourneysSection() {
             {journeys.map((j, i) => (
               <div
                 key={j.title}
-                className="group rounded-2xl border border-cream/10 bg-cream/[0.04] p-6 transition-colors duration-500 hover:border-gold/30 hover:bg-cream/[0.07]"
+                className="group rounded-2xl border border-surface/10 bg-surface/[0.04] p-6 transition-colors duration-500 hover:border-sun/30 hover:bg-surface/[0.07]"
               >
                 <div className="mb-10 flex items-center justify-between">
-                  <span className="text-[11px] uppercase tracking-[0.14em] text-gold-300">{j.tag}</span>
-                  <span className="font-serif text-xs text-cream/40">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="text-[11px] uppercase tracking-[0.14em] text-sun-300">{j.tag}</span>
+                  <span className="font-display text-xs text-surface/40">{String(i + 1).padStart(2, '0')}</span>
                 </div>
-                <h3 className="font-serif text-lg leading-snug text-cream">{j.title}</h3>
-                <p className="mt-2 text-sm text-cream/50">{j.days}</p>
+                <h3 className="font-display text-lg leading-snug text-surface">{j.title}</h3>
+                <p className="mt-2 text-sm text-surface/50">{j.days}</p>
               </div>
             ))}
           </div>
@@ -114,11 +114,11 @@ export function JourneysSection() {
 /** Experiência familiar. */
 export function FamilySection() {
   return (
-    <section className="bg-paper py-24 md:py-32">
+    <section className="bg-surface py-24 md:py-32">
       <div className="selah-container">
         <div className="grid items-center gap-16 lg:grid-cols-2">
           <div className="relative">
-            <div className="relative aspect-[5/4] overflow-hidden rounded-[2rem] bg-forest-100 shadow-soft">
+            <div className="relative aspect-[5/4] overflow-hidden rounded-[2rem] bg-ink-100 shadow-soft">
               <Image
                 src={EDITORIAL_IMAGES.familyTable.src}
                 alt={EDITORIAL_IMAGES.familyTable.alt}
@@ -127,9 +127,9 @@ export function FamilySection() {
                 className="object-cover"
               />
             </div>
-            <div className="absolute -bottom-7 right-4 w-[15rem] rounded-2xl border border-border/60 bg-cream p-5 shadow-lifted">
-              <p className="text-[11px] uppercase tracking-[0.14em] text-gold-600">Para conversar</p>
-              <p className="mt-2 font-serif text-[15px] leading-snug text-forest">
+            <div className="absolute -bottom-7 right-4 w-[15rem] rounded-2xl border border-border/60 bg-surface p-5 shadow-lifted">
+              <p className="text-[11px] uppercase tracking-[0.14em] text-sun-600">Para conversar</p>
+              <p className="mt-2 font-display text-[15px] leading-snug text-ink">
                 “Existe algo pequeno que ficou guardado entre nós nesta semana?”
               </p>
             </div>
@@ -180,14 +180,14 @@ export function KidsSection() {
 
             <div className="mt-8 flex flex-wrap gap-2">
               {values.map((v) => (
-                <span key={v} className="rounded-full border border-gold/25 bg-gold/[0.07] px-4 py-1.5 text-sm text-forest">
+                <span key={v} className="rounded-full border border-sun/25 bg-sun/[0.07] px-4 py-1.5 text-sm text-ink">
                   {v}
                 </span>
               ))}
             </div>
 
-            <div className="mt-9 rounded-2xl border border-border/70 bg-paper p-6">
-              <p className="font-serif text-[15px] text-forest">O que o SELAH Kids não faz</p>
+            <div className="mt-9 rounded-2xl border border-border/70 bg-surface p-6">
+              <p className="font-display text-[15px] text-ink">O que o SELAH Kids não faz</p>
               <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
                 Sem chat aberto para crianças. Sem publicidade comportamental. Sem coleta de dados infantis além do
                 apelido e da faixa etária que você informa.
@@ -195,7 +195,7 @@ export function KidsSection() {
             </div>
           </div>
 
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-forest-100 shadow-soft">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-ink-100 shadow-soft">
             <Image
               src={EDITORIAL_IMAGES.childReading.src}
               alt={EDITORIAL_IMAGES.childReading.alt}
@@ -213,7 +213,7 @@ export function KidsSection() {
 /** Diário de oração. */
 export function PrayerSection() {
   return (
-    <section className="bg-paper py-24 md:py-32">
+    <section className="bg-surface py-24 md:py-32">
       <div className="selah-container">
         <div className="grid items-center gap-16 lg:grid-cols-2">
           <div className="order-last lg:order-first">
@@ -266,8 +266,8 @@ export function AiSection() {
               </p>
             </div>
             <div className="shrink-0">
-              <div className="rounded-2xl border border-gold/25 bg-paper p-6 text-center">
-                <p className="font-serif text-3xl text-forest">0</p>
+              <div className="rounded-2xl border border-sun/25 bg-surface p-6 text-center">
+                <p className="font-display text-3xl text-ink">0</p>
                 <p className="mt-1 max-w-[9rem] text-xs leading-relaxed text-muted-foreground">
                   referências bíblicas inventadas — a geração é bloqueada quando não há verificação
                 </p>

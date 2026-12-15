@@ -6,10 +6,10 @@ export const metadata = { title: 'Página não encontrada' }
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-paper px-6 text-center">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-surface px-6 text-center">
       <Logo />
       <p className="mt-12 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Erro 404</p>
-      <h1 className="mt-4 font-serif text-display-sm text-forest">Esta página não existe</h1>
+      <h1 className="mt-4 font-display text-display-sm text-ink">Esta página não existe</h1>
       <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted-foreground">
         O endereço pode ter mudado, ou o conteúdo pode ter sido arquivado. Nada se perdeu do seu lado.
       </p>

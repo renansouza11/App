@@ -14,8 +14,8 @@ export default function PrivacyPage() {
       <h1 className="mt-3">Política de privacidade</h1>
       <p className="mt-4 text-[13px] text-muted-foreground">Última atualização: {UPDATED_AT}</p>
 
-      <div className="mt-10 rounded-xl border border-gold/30 bg-gold/[0.06] px-5 py-4">
-        <p className="!mt-0 text-[13px] leading-relaxed text-forest">
+      <div className="mt-10 rounded-xl border border-sun/30 bg-sun/[0.06] px-5 py-4">
+        <p className="!mt-0 text-[13px] leading-relaxed text-ink">
           <strong>Minuta sujeita a revisão jurídica.</strong> O que está descrito aqui corresponde ao comportamento
           real do sistema. Os campos entre colchetes devem ser preenchidos com os dados do controlador antes do
           lançamento comercial.

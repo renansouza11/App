@@ -17,7 +17,7 @@ export default function RecuperarSenhaPage() {
       title="Recuperar senha"
       description="Informe o e-mail da sua conta e enviaremos um link para criar uma nova senha."
       footer={
-        <Link href="/entrar" className="font-medium text-forest underline underline-offset-4">
+        <Link href="/entrar" className="font-medium text-ink underline underline-offset-4">
           Voltar para o login
         </Link>
       }

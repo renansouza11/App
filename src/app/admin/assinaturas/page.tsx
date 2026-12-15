@@ -28,7 +28,7 @@ export default async function AdminSubscriptionsPage() {
         </p>
       </header>
 
-      <div className="overflow-x-auto rounded-2xl border border-border/70 bg-card">
+      <div className="overflow-x-auto rounded-3xl bg-card shadow-subtle">
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="border-b border-border/70 text-[12px] uppercase tracking-wider text-muted-foreground">
             <tr>
@@ -47,12 +47,12 @@ export default async function AdminSubscriptionsPage() {
               const status = STATUS_LABEL[row.status as string] ?? { label: row.status as string, variant: 'muted' as const }
 
               return (
-                <tr key={row.id as string} className="transition-colors hover:bg-forest/[0.02]">
+                <tr key={row.id as string} className="transition-colors hover:bg-ink/[0.02]">
                   <td className="px-6 py-4">
-                    <p className="text-forest">{profile?.full_name || '—'}</p>
+                    <p className="text-ink">{profile?.full_name || '—'}</p>
                     <p className="text-[12px] text-muted-foreground">{profile?.email || '—'}</p>
                   </td>
-                  <td className="px-6 py-4 text-forest">{plan?.name ?? (row.plan_id as string)}</td>
+                  <td className="px-6 py-4 text-ink">{plan?.name ?? (row.plan_id as string)}</td>
                   <td className="px-6 py-4 text-muted-foreground">
                     {formatCurrency((plan?.price_cents ?? 0) / 100)}
                   </td>

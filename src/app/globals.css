@@ -5,26 +5,41 @@
 @layer base {
   :root {
     /* Superfícies */
-    --background: 44 46% 94%;        /* cream #F7F3E9 */
-    --foreground: 150 27% 19%;       /* forest #233D32 */
-    --card: 50 100% 99%;             /* paper #FFFEFA */
-    --card-foreground: 150 27% 19%;
-    --popover: 50 100% 99%;
-    --popover-foreground: 150 27% 19%;
-    --primary: 150 27% 19%;
-    --primary-foreground: 44 46% 94%;
-    --secondary: 150 23% 28%;        /* #385A49 */
-    --secondary-foreground: 44 46% 94%;
-    --muted: 44 30% 90%;
-    --muted-foreground: 60 4% 46%;   /* ash #77776F */
-    --accent: 40 42% 59%;            /* gold #C4A66A */
-    --accent-foreground: 150 27% 19%;
-    --destructive: 0 55% 44%;
+    --background: 25 13% 90%;        /* sand #E8E4E1 */
+    --foreground: 0 0% 15%;          /* ink #252525 */
+    --card: 45 29% 97%;              /* surface #FAF9F6 */
+    --card-foreground: 0 0% 15%;
+    --popover: 45 29% 97%;
+    --popover-foreground: 0 0% 15%;
+
+    /* Amarelo é a cor de ação do produto. */
+    --primary: 41 100% 63%;          /* sun #FFC443 */
+    --primary-foreground: 0 0% 15%;
+    --secondary: 74 38% 47%;         /* olive #91A64A */
+    --secondary-foreground: 45 29% 97%;
+
+    --muted: 26 18% 92%;
+    --muted-foreground: 33 4% 52%;   /* stone #88847F */
+    --accent: 41 100% 63%;
+    --accent-foreground: 0 0% 15%;
+    --destructive: 6 58% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 44 22% 86%;
-    --input: 44 22% 86%;
-    --ring: 40 42% 59%;
-    --radius: 0.875rem;
+
+    --border: 30 13% 84%;
+    --input: 30 13% 84%;
+    /* Anel de foco em tinta: amarelo sobre bege não teria contraste. */
+    --ring: 0 0% 15%;
+    --radius: 1rem;
+
+    /* ── Motion tokens ────────────────────────────────────────────────
+       Os mesmos valores existem em src/lib/motion.ts, para componentes
+       animados em JavaScript. Aqui ficam disponíveis para CSS puro. */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --dur-fast: 160ms;
+    --dur-base: 320ms;
+    --dur-slow: 500ms;
+    --dur-slower: 650ms;
   }
 
   * {
@@ -43,19 +58,22 @@
   }
 
   h1, h2, h3, h4 {
-    @apply font-serif text-forest;
-    font-variation-settings: 'SOFT' 0, 'WONK' 0;
+    @apply font-display text-ink;
+    letter-spacing: -0.02em;
   }
 
   ::selection {
-    @apply bg-gold/30 text-forest;
+    @apply bg-sun/40 text-ink;
   }
 
-  /* Foco visível e consistente — acessibilidade */
+  /* Foco visível e consistente — acessibilidade. */
   :focus-visible {
-    @apply outline-none ring-2 ring-gold ring-offset-2 ring-offset-background;
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 
+  /* Quem pede menos movimento recebe o produto sem animação decorativa.
+     As animações em JavaScript respeitam a mesma preferência via
+     <MotionConfig reducedMotion="user"> em src/app/layout.tsx. */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
@@ -72,12 +90,12 @@
   }
 
   .selah-card {
-    @apply rounded-2xl border border-border/70 bg-card shadow-subtle;
+    @apply rounded-3xl border border-border/60 bg-card shadow-subtle;
   }
 
-  /* Linha decorativa fina usada em divisores editoriais */
+  /* Linha decorativa fina usada em divisores editoriais. */
   .rule-gold {
-    @apply h-px w-12 bg-gold/70;
+    @apply h-px w-12 bg-sun;
   }
 
   .text-balance {
@@ -87,51 +105,77 @@
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-  /* Fundo texturizado sutil para seções escuras */
+  /* Fundo das seções escuras (landing, cartões de destaque). */
   .forest-surface {
-    background-color: #233D32;
+    background-color: #252525;
     background-image:
-      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(196,166,106,0.14), transparent 60%),
-      radial-gradient(ellipse 60% 50% at 100% 100%, rgba(56,90,73,0.6), transparent 55%);
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(255, 196, 67, 0.16), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 100% 100%, rgba(145, 166, 74, 0.22), transparent 55%);
+  }
+
+  /* Vidro discreto para elementos flutuantes (barra inferior, cabeçalho). */
+  .glass {
+    background-color: rgba(250, 249, 246, 0.78);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
   }
 
   .skeleton {
-    @apply relative overflow-hidden rounded-md bg-muted;
+    @apply relative overflow-hidden rounded-lg bg-sand-300/70;
   }
   .skeleton::after {
     content: '';
     @apply absolute inset-0 -translate-x-full;
-    background-image: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
+    background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
     animation: shimmer 1.8s infinite;
+  }
+
+  /* Rolagem horizontal com encaixe — usada nos cartões de ação rápida. */
+  .snap-row {
+    @apply flex snap-x snap-mandatory gap-3 overflow-x-auto no-scrollbar;
+    scroll-padding-left: 1.25rem;
+  }
+  .snap-row > * {
+    @apply snap-start;
+  }
+}
+
+@layer utilities {
+  /* Pausa animações decorativas quando o elemento sai de vista não é
+     possível em CSS puro; estas classes deixam o intento explícito. */
+  .motion-safe-only {
+    @media (prefers-reduced-motion: reduce) {
+      animation: none !important;
+    }
   }
 }
 
 /* Tipografia dos documentos legais. */
 .legal-prose h1 {
-  @apply font-serif text-display-sm text-forest;
+  @apply font-display text-display-sm text-ink;
 }
 .legal-prose h2 {
-  @apply mt-12 font-serif text-[22px] leading-snug text-forest;
+  @apply mt-12 font-display text-[22px] font-semibold leading-snug text-ink;
 }
 .legal-prose h3 {
-  @apply mt-8 text-[16px] font-medium text-forest;
+  @apply mt-8 text-[16px] font-semibold text-ink;
 }
 .legal-prose p {
-  @apply mt-4 text-[15px] leading-[1.8] text-forest/80;
+  @apply mt-4 text-[15px] leading-[1.8] text-ink/75;
 }
 .legal-prose ul {
-  @apply mt-4 space-y-2.5 text-[15px] leading-[1.75] text-forest/80;
+  @apply mt-4 space-y-2.5 text-[15px] leading-[1.75] text-ink/75;
 }
 .legal-prose li {
   @apply relative pl-5;
 }
 .legal-prose li::before {
   content: '';
-  @apply absolute left-0 top-[0.7em] h-1 w-1 rounded-full bg-gold;
+  @apply absolute left-0 top-[0.7em] h-1.5 w-1.5 rounded-full bg-sun;
 }
 .legal-prose strong {
-  @apply font-medium text-forest;
+  @apply font-semibold text-ink;
 }
 .legal-prose a {
-  @apply text-forest underline underline-offset-4;
+  @apply text-ink underline underline-offset-4;
 }

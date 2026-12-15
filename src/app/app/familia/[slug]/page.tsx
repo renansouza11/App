@@ -24,7 +24,7 @@ export default async function FamilyActivityPage({ params }: { params: Promise<{
     <div className="mx-auto max-w-[720px]">
       <Link
         href="/app/familia"
-        className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-forest"
+        className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-ink"
       >
         <ArrowLeft className="h-4 w-4" /> Família
       </Link>
@@ -42,39 +42,39 @@ export default async function FamilyActivityPage({ params }: { params: Promise<{
 
       <div className="mt-9 space-y-6">
         {activity.scripture_reference && (
-          <section className="rounded-2xl border-l-2 border-gold bg-paper p-6">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-gold-600">Passagem</p>
-            <p className="mt-2.5 font-serif text-lg text-forest">{activity.scripture_reference}</p>
+          <section className="rounded-2xl border-l-2 border-sun bg-surface p-6">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-sun-600">Passagem</p>
+            <p className="mt-2.5 font-display text-lg text-ink">{activity.scripture_reference}</p>
           </section>
         )}
 
         {activity.guardian_reflection && (
           <section>
-            <h2 className="text-[11px] uppercase tracking-[0.16em] text-gold-600">Para os responsáveis</h2>
-            <p className="mt-3 text-[17px] leading-[1.75] text-forest/85">{activity.guardian_reflection}</p>
+            <h2 className="text-[11px] uppercase tracking-[0.16em] text-sun-600">Para os responsáveis</h2>
+            <p className="mt-3 text-[17px] leading-[1.75] text-ink/85">{activity.guardian_reflection}</p>
           </section>
         )}
 
         {activity.conversation_question && (
-          <section className="rounded-2xl bg-forest/[0.05] p-6">
+          <section className="rounded-2xl bg-ink/[0.05] p-6">
             <h2 className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Para conversar</h2>
-            <p className="mt-3 font-serif text-xl leading-snug text-forest">{activity.conversation_question}</p>
+            <p className="mt-3 font-display text-xl leading-snug text-ink">{activity.conversation_question}</p>
           </section>
         )}
 
         {activity.activity_instructions && (
           <section className="rounded-2xl border border-border/70 p-6">
-            <h2 className="text-[11px] uppercase tracking-[0.16em] text-gold-600">Como fazer</h2>
-            <p className="mt-3 whitespace-pre-line text-[16px] leading-relaxed text-forest/85">
+            <h2 className="text-[11px] uppercase tracking-[0.16em] text-sun-600">Como fazer</h2>
+            <p className="mt-3 whitespace-pre-line text-[16px] leading-relaxed text-ink/85">
               {activity.activity_instructions}
             </p>
           </section>
         )}
 
         {activity.suggested_prayer && (
-          <section className="rounded-2xl border border-border/70 bg-paper p-6">
-            <h2 className="text-[11px] uppercase tracking-[0.16em] text-gold-600">Oração sugerida</h2>
-            <p className="mt-3 font-serif text-[17px] italic leading-relaxed text-forest/90">{activity.suggested_prayer}</p>
+          <section className="rounded-2xl bg-surface shadow-subtle p-6">
+            <h2 className="text-[11px] uppercase tracking-[0.16em] text-sun-600">Oração sugerida</h2>
+            <p className="mt-3 font-display text-[17px] italic leading-relaxed text-ink/90">{activity.suggested_prayer}</p>
           </section>
         )}
       </div>

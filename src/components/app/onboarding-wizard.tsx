@@ -28,22 +28,22 @@ function OptionCard({ selected, onClick, label, hint, multi }: OptionCardProps) 
       className={cn(
         'group flex w-full items-start gap-3.5 rounded-2xl border p-5 text-left transition-all duration-300 ease-selah',
         selected
-          ? 'border-forest bg-forest/[0.04] shadow-subtle'
-          : 'border-border bg-paper hover:border-forest/25 hover:shadow-subtle',
+          ? 'border-ink bg-ink/[0.04] shadow-subtle'
+          : 'border-border bg-surface hover:border-ink/25 hover:shadow-subtle',
       )}
     >
       <span
         className={cn(
           'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border transition-colors',
           multi ? 'rounded-md' : 'rounded-full',
-          selected ? 'border-forest bg-forest text-cream' : 'border-forest/25 bg-transparent',
+          selected ? 'border-ink bg-ink text-surface' : 'border-ink/25 bg-transparent',
         )}
         aria-hidden
       >
         {selected && <Check className="h-3 w-3" strokeWidth={3} />}
       </span>
       <span className="min-w-0">
-        <span className="block text-[15px] font-medium text-forest">{label}</span>
+        <span className="block text-[15px] font-medium text-ink">{label}</span>
         {hint && <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">{hint}</span>}
       </span>
     </button>
@@ -205,9 +205,9 @@ export function OnboardingWizard({ defaultFamilyName }: { defaultFamilyName?: st
           <span>Passo {step + 1} de {TOTAL_STEPS}</span>
           <span>{Math.round(progress)}%</span>
         </div>
-        <div className="h-1 w-full overflow-hidden rounded-full bg-forest/10">
+        <div className="h-1 w-full overflow-hidden rounded-full bg-ink/10">
           <div
-            className="h-full rounded-full bg-gold transition-all duration-500 ease-selah"
+            className="h-full rounded-full bg-sun transition-all duration-500 ease-selah"
             style={{ width: `${progress}%` }}
           />
         </div>

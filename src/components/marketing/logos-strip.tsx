@@ -6,11 +6,11 @@ const STATS = [
 
 export function StatsStrip() {
   return (
-    <section className="border-y border-border/70 bg-paper py-10">
+    <section className="border-y border-border/70 bg-surface py-10">
       <div className="selah-container grid gap-8 sm:grid-cols-3">
         {STATS.map((s) => (
           <div key={s.value} className="text-center sm:text-left">
-            <p className="font-serif text-2xl text-forest">{s.value}</p>
+            <p className="font-display text-2xl text-ink">{s.value}</p>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{s.label}</p>
           </div>
         ))}

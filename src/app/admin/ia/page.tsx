@@ -30,7 +30,7 @@ export default async function AdminAiPage() {
         </p>
       </header>
 
-      <div className="overflow-x-auto rounded-2xl border border-border/70 bg-card">
+      <div className="overflow-x-auto rounded-3xl bg-card shadow-subtle">
         <table className="w-full min-w-[780px] text-left text-sm">
           <thead className="border-b border-border/70 text-[12px] uppercase tracking-wider text-muted-foreground">
             <tr>
@@ -44,8 +44,8 @@ export default async function AdminAiPage() {
           </thead>
           <tbody className="divide-y divide-border/70">
             {rows.map((row) => (
-              <tr key={row.id as string} className="transition-colors hover:bg-forest/[0.02]">
-                <td className="px-6 py-4 text-forest">{FEATURE_LABEL[row.feature as string] ?? (row.feature as string)}</td>
+              <tr key={row.id as string} className="transition-colors hover:bg-ink/[0.02]">
+                <td className="px-6 py-4 text-ink">{FEATURE_LABEL[row.feature as string] ?? (row.feature as string)}</td>
                 <td className="px-6 py-4 text-muted-foreground">{row.model as string}</td>
                 <td className="px-6 py-4 text-muted-foreground">{Number(row.total_tokens).toLocaleString('pt-BR')}</td>
                 <td className="px-6 py-4 text-muted-foreground">US$ {Number(row.estimated_cost_usd).toFixed(5)}</td>

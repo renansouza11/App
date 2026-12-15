@@ -17,10 +17,10 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
   }, [error])
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-paper px-6 text-center">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-surface px-6 text-center">
       <Logo />
       <p className="mt-12 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Algo falhou</p>
-      <h1 className="mt-4 font-serif text-display-sm text-forest">Não foi possível carregar esta tela</h1>
+      <h1 className="mt-4 font-display text-display-sm text-ink">Não foi possível carregar esta tela</h1>
       <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted-foreground">
         A falha foi registrada. Você pode tentar de novo — seus dados não foram alterados.
       </p>

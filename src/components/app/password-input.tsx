@@ -12,7 +12,7 @@ export function PasswordInput(props: React.InputHTMLAttributes<HTMLInputElement>
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg p-2.5 text-muted-foreground transition-colors hover:text-forest"
+        className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg p-2.5 text-muted-foreground transition-colors hover:text-ink"
         aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'}
       >
         {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

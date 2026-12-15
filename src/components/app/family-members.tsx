@@ -66,10 +66,10 @@ export function FamilyMembers({ members, canManage }: { members: FamilyMember[];
   }
 
   return (
-    <section className="rounded-2xl border border-border/70 bg-card p-6">
+    <section className="rounded-3xl bg-card shadow-subtle p-6">
       <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="font-serif text-base text-forest">Integrantes</h2>
+          <h2 className="font-display text-base text-ink">Integrantes</h2>
           <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
             Para crianças guardamos apenas apelido e faixa etária.
           </p>
@@ -85,11 +85,11 @@ export function FamilyMembers({ members, canManage }: { members: FamilyMember[];
         {members.map((member) => (
           <li key={member.id} className="flex items-center justify-between gap-4 py-4 first:pt-0">
             <div className="flex min-w-0 items-center gap-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest/[0.08] text-xs font-medium text-forest">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink/[0.08] text-xs font-medium text-ink">
                 {initials(member.display_name)}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[15px] font-medium text-forest">{member.display_name}</p>
+                <p className="truncate text-[15px] font-medium text-ink">{member.display_name}</p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
                   <span>{ROLE_LABEL[member.role]}</span>
                   {member.age_range && (<><span aria-hidden>·</span><span>{member.age_range} anos</span></>)}
@@ -119,7 +119,7 @@ export function FamilyMembers({ members, canManage }: { members: FamilyMember[];
                   onClick={() => remove(member)}
                   disabled={pending}
                   aria-label={`Remover ${member.display_name}`}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-forest/40 transition-colors hover:border-destructive/40 hover:text-destructive"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-ink/40 transition-colors hover:border-destructive/40 hover:text-destructive"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -178,7 +178,7 @@ export function FamilyMembers({ members, canManage }: { members: FamilyMember[];
             {role === 'child' && (
               <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border p-4">
                 <span>
-                  <span className="block text-sm font-medium text-forest">Liberar o SELAH Kids</span>
+                  <span className="block text-sm font-medium text-ink">Liberar o SELAH Kids</span>
                   <span className="mt-0.5 block text-[13px] text-muted-foreground">Você pode mudar isso quando quiser.</span>
                 </span>
                 <Switch checked={kidsAccess} onCheckedChange={setKidsAccess} />

@@ -38,7 +38,7 @@ const FAQ = [
 
 export function Faq() {
   return (
-    <section id="perguntas" className="scroll-mt-20 bg-paper py-24 md:py-32">
+    <section id="perguntas" className="scroll-mt-20 bg-surface py-24 md:py-32">
       <div className="selah-container">
         <div className="grid gap-14 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
           <SectionHeading eyebrow="Perguntas frequentes" title="O que as famílias perguntam antes de começar." />

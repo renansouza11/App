@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FamilyMembers } from '@/components/app/family-members'
+import { Pressable, Reveal, RevealGroup, RevealItem } from '@/components/motion'
 import { requireOnboarded } from '@/lib/auth'
 import { listFamilyActivities, listFamilyMembers, listActivityLog } from '@/lib/data/family'
 import { tierAtLeast } from '@/lib/plans'
@@ -34,16 +35,16 @@ export default async function FamiliaPage() {
           </p>
         </header>
 
-        <div className="rounded-2xl border border-gold/25 bg-gold/[0.06] p-8 text-center">
-          <Lock className="mx-auto h-6 w-6 text-gold" aria-hidden />
-          <h2 className="mt-5 font-serif text-xl text-forest">Disponível no plano Família</h2>
+        <Reveal className="rounded-3xl bg-sun-100 p-8 text-center shadow-subtle">
+          <Lock className="mx-auto h-6 w-6 text-sun-600" aria-hidden />
+          <h2 className="mt-5 font-display text-xl text-ink">Disponível no plano Família</h2>
           <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-muted-foreground">
             Devocionais em família e para casais, atividades, desafios semanais, calendário familiar e o SELAH Kids.
           </p>
           <Button asChild size="lg" className="mt-7">
             <Link href="/app/assinatura">Conhecer o plano Família</Link>
           </Button>
-        </div>
+        </Reveal>
       </div>
     )
   }
@@ -63,42 +64,48 @@ export default async function FamiliaPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-display-sm">{ctx.family?.name ?? 'SELAH Família'}</h1>
-        <p className="mt-2.5 text-[15px] text-muted-foreground">
-          {members.length} {members.length === 1 ? 'integrante' : 'integrantes'} · {completedIds.size} atividades concluídas
-        </p>
-      </header>
+      <Reveal>
+        <header>
+          <h1 className="text-display-sm">{ctx.family?.name ?? 'SELAH Família'}</h1>
+          <p className="mt-2.5 text-[15px] text-muted-foreground">
+            {members.length} {members.length === 1 ? 'integrante' : 'integrantes'} · {completedIds.size} atividades concluídas
+          </p>
+        </header>
+      </Reveal>
 
       {/* Atalho para o Kids */}
-      <Link
-        href="/app/familia/kids"
-        className="group flex items-center justify-between gap-5 rounded-2xl border border-border/70 bg-card p-6 transition-all duration-300 ease-selah hover:border-gold/40 hover:shadow-soft"
-      >
-        <div className="flex items-center gap-4">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gold/15 text-gold-600" aria-hidden>
-            <Baby className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="font-serif text-lg text-forest">SELAH Kids</p>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
-              Histórias, quizzes e atividades sobre valores cristãos.
-            </p>
-          </div>
-        </div>
-        <span className="text-sm text-gold-600">Abrir</span>
-      </Link>
+      <Reveal delay={0.06}>
+        <Pressable>
+          <Link
+            href="/app/familia/kids"
+            className="group flex items-center justify-between gap-5 rounded-3xl bg-card p-6 shadow-subtle transition-shadow duration-300 ease-selah hover:shadow-soft"
+          >
+            <div className="flex items-center gap-4">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sun/15 text-sun-600" aria-hidden>
+                <Baby className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="font-display text-lg text-ink">SELAH Kids</p>
+                <p className="mt-0.5 text-[13px] text-muted-foreground">
+                  Histórias, quizzes e atividades sobre valores cristãos.
+                </p>
+              </div>
+            </div>
+            <span className="text-sm text-sun-600">Abrir</span>
+          </Link>
+        </Pressable>
+      </Reveal>
 
       {/* Calendário */}
       {upcoming.length > 0 && (
-        <section className="rounded-2xl border border-border/70 bg-card p-6">
-          <h2 className="mb-4 font-serif text-base text-forest">Calendário familiar</h2>
+        <Reveal delay={0.1} className="rounded-3xl bg-card p-6 shadow-subtle">
+          <h2 className="mb-4 font-display text-base text-ink">Calendário familiar</h2>
           <ul className="space-y-2.5">
             {upcoming.map((item) => {
               const activity = activities.find((a) => a.id === item.activity_id)
               return (
-                <li key={item.id} className="flex items-center justify-between gap-4 rounded-xl bg-forest/[0.04] px-4 py-3">
-                  <span className="truncate text-sm text-forest">{activity?.title ?? 'Atividade'}</span>
+                <li key={item.id} className="flex items-center justify-between gap-4 rounded-xl bg-ink/[0.04] px-4 py-3">
+                  <span className="truncate text-sm text-ink">{activity?.title ?? 'Atividade'}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {new Date(`${item.scheduled_for}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
                   </span>
@@ -106,12 +113,12 @@ export default async function FamiliaPage() {
               )
             })}
           </ul>
-        </section>
+        </Reveal>
       )}
 
       {/* Experiências */}
       <section>
-        <h2 className="mb-4 font-serif text-base text-forest">Experiências para fazer juntos</h2>
+        <h2 className="mb-4 font-display text-base text-ink">Experiências para fazer juntos</h2>
         {activities.length === 0 ? (
           <EmptyState
             icon={<CalendarHeart className="h-5 w-5" />}
@@ -119,28 +126,31 @@ export default async function FamiliaPage() {
             description="Novas experiências são adicionadas regularmente."
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <RevealGroup whenVisible className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {activities.map((activity) => (
-              <Link
-                key={activity.id}
-                href={`/app/familia/${activity.slug ?? activity.id}`}
-                className="group flex flex-col rounded-2xl border border-border/70 bg-card p-6 transition-all duration-300 ease-selah hover:border-forest/25 hover:shadow-soft"
-              >
-                <div className="mb-4 flex items-center justify-between gap-2">
-                  <Badge variant="muted">{KIND_LABEL[activity.kind] ?? activity.kind}</Badge>
-                  {completedIds.has(activity.id) && <Badge variant="success">Concluída</Badge>}
-                </div>
-                <h3 className="font-serif text-lg leading-snug text-forest">{activity.title}</h3>
-                {activity.theme && <p className="mt-1.5 text-[13px] text-gold-600">{activity.theme}</p>}
-                <p className="mt-3 line-clamp-2 flex-1 text-[14px] leading-relaxed text-muted-foreground">
-                  {activity.description}
-                </p>
-                <div className="mt-5 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Clock className="h-3 w-3" /> {activity.duration_minutes} min
-                </div>
-              </Link>
+              <RevealItem key={activity.id}>
+                <Pressable className="h-full">
+                  <Link
+                    href={`/app/familia/${activity.slug ?? activity.id}`}
+                    className="group flex h-full flex-col rounded-3xl bg-card p-6 shadow-subtle transition-shadow duration-300 ease-selah hover:shadow-soft"
+                  >
+                    <div className="mb-4 flex items-center justify-between gap-2">
+                      <Badge variant="muted">{KIND_LABEL[activity.kind] ?? activity.kind}</Badge>
+                      {completedIds.has(activity.id) && <Badge variant="success">Concluída</Badge>}
+                    </div>
+                    <h3 className="font-display text-lg leading-snug text-ink">{activity.title}</h3>
+                    {activity.theme && <p className="mt-1.5 text-[13px] text-sun-600">{activity.theme}</p>}
+                    <p className="mt-3 line-clamp-2 flex-1 text-[14px] leading-relaxed text-muted-foreground">
+                      {activity.description}
+                    </p>
+                    <div className="mt-5 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Clock className="h-3 w-3" /> {activity.duration_minutes} min
+                    </div>
+                  </Link>
+                </Pressable>
+              </RevealItem>
             ))}
-          </div>
+          </RevealGroup>
         )}
       </section>
 

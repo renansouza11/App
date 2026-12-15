@@ -36,9 +36,9 @@ export function KidsQuiz({ questions }: { questions: KidsQuestion[] }) {
 
   if (done) {
     return (
-      <div className="rounded-3xl border border-gold/30 bg-gold/[0.07] p-9 text-center">
-        <p className="font-serif text-5xl text-forest">{score}/{questions.length}</p>
-        <p className="mt-4 font-serif text-xl text-forest">
+      <div className="rounded-3xl border border-sun/30 bg-sun/[0.07] p-9 text-center">
+        <p className="font-display text-5xl text-ink">{score}/{questions.length}</p>
+        <p className="mt-4 font-display text-xl text-ink">
           {score === questions.length ? 'Você acertou tudo!' : 'Muito bem!'}
         </p>
         <p className="mt-2 text-[15px] text-muted-foreground">Quer tentar de novo?</p>
@@ -50,13 +50,13 @@ export function KidsQuiz({ questions }: { questions: KidsQuestion[] }) {
   }
 
   return (
-    <div className="rounded-3xl border border-border/70 bg-card p-7">
+    <div className="rounded-3xl bg-card shadow-subtle p-7">
       <div className="mb-6 flex items-center justify-between text-sm text-muted-foreground">
         <span>Pergunta {index + 1} de {questions.length}</span>
         <span>{score} {score === 1 ? 'acerto' : 'acertos'}</span>
       </div>
 
-      <p className="font-serif text-2xl leading-snug text-forest">{question.prompt}</p>
+      <p className="font-display text-2xl leading-snug text-ink">{question.prompt}</p>
 
       <div className="mt-7 grid gap-3">
         {question.options.map((option, i) => {
@@ -70,14 +70,14 @@ export function KidsQuiz({ questions }: { questions: KidsQuestion[] }) {
               disabled={picked !== null}
               className={cn(
                 'flex items-center justify-between gap-3 rounded-2xl border px-5 py-4 text-left text-[16px] transition-all duration-300 ease-selah',
-                picked === null && 'border-border bg-paper hover:border-gold/50 hover:bg-gold/[0.05]',
-                picked !== null && isAnswer && 'border-forest bg-forest/[0.07] text-forest',
+                picked === null && 'border-border bg-surface hover:border-sun/50 hover:bg-sun/[0.05]',
+                picked !== null && isAnswer && 'border-ink bg-ink/[0.07] text-ink',
                 picked !== null && isPicked && !isAnswer && 'border-destructive/40 bg-destructive/[0.05]',
-                picked !== null && !isAnswer && !isPicked && 'border-border bg-paper opacity-50',
+                picked !== null && !isAnswer && !isPicked && 'border-border bg-surface opacity-50',
               )}
             >
               <span>{option}</span>
-              {picked !== null && isAnswer && <Check className="h-5 w-5 shrink-0 text-forest" />}
+              {picked !== null && isAnswer && <Check className="h-5 w-5 shrink-0 text-ink" />}
               {picked !== null && isPicked && !isAnswer && <X className="h-5 w-5 shrink-0 text-destructive" />}
             </button>
           )
@@ -87,7 +87,7 @@ export function KidsQuiz({ questions }: { questions: KidsQuestion[] }) {
       {picked !== null && (
         <div className="mt-6 animate-fade-up">
           {question.explanation && (
-            <p className="rounded-2xl bg-forest/[0.05] px-5 py-4 text-[15px] leading-relaxed text-forest/85">
+            <p className="rounded-2xl bg-ink/[0.05] px-5 py-4 text-[15px] leading-relaxed text-ink/85">
               {question.explanation}
             </p>
           )}
