@@ -27,7 +27,13 @@ export const getSessionContext = cache(async (): Promise<SessionContext | null> 
     supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
     supabase
       .from('subscriptions')
-      .select('*, plan:plans(*)')
+      /*
+       * O nome da chave estrangeira é obrigatório aqui: `subscriptions` tem
+       * DUAS referências a `plans` (plan_id e pending_plan_id), e sem
+       * desambiguar o PostgREST recusa a consulta com PGRST201 — o que faria
+       * todo assinante aparecer como gratuito.
+       */
+      .select('*, plan:plans!subscriptions_plan_id_fkey(*)')
       .in('status', ['active', 'trialing', 'past_due', 'pending'])
       .order('created_at', { ascending: false })
       .limit(1)

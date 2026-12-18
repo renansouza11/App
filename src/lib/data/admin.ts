@@ -113,12 +113,44 @@ export async function listRecentUsers(limit = 25) {
 
 export async function listSubscriptionsWithPlan(limit = 50) {
   const admin = createAdminClient()
-  const { data } = await admin
+
+  /*
+   * O plano é embutido pelo nome da chave estrangeira, porque `subscriptions`
+   * referencia `plans` duas vezes (plan_id e pending_plan_id) e um embed
+   * ambíguo é recusado.
+   *
+   * O perfil NÃO pode ser embutido: `subscriptions.user_id` referencia
+   * `auth.users`, não `public.profiles`, então não existe relação para o
+   * PostgREST seguir. Buscamos os perfis em separado e juntamos aqui — era
+   * isso que deixava esta lista sempre vazia, porque o erro do embed era
+   * descartado em silêncio.
+   */
+  const { data, error } = await admin
     .from('subscriptions')
-    .select('*, plan:plans(name, price_cents), profile:profiles!subscriptions_user_id_fkey(full_name, email)')
+    .select('*, plan:plans!subscriptions_plan_id_fkey(name, price_cents)')
     .order('created_at', { ascending: false })
     .limit(limit)
-  return data ?? []
+
+  if (error) {
+    console.error('[admin] falha ao listar assinaturas:', error.message)
+    return []
+  }
+
+  const rows = data ?? []
+  const userIds = [...new Set(rows.map((row) => row.user_id as string).filter(Boolean))]
+  if (userIds.length === 0) return rows
+
+  const { data: profiles } = await admin
+    .from('profiles')
+    .select('id, full_name, email')
+    .in('id', userIds)
+
+  const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]))
+
+  return rows.map((row) => ({
+    ...row,
+    profile: byId.get(row.user_id as string) ?? null,
+  }))
 }
 
 export async function listAiUsage(limit = 50) {
