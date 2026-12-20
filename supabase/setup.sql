@@ -21,6 +21,8 @@
 --   0007_provider_default.sql
 --   0008_appmax.sql
 --   0009_plan_change.sql
+--   0010_narrow_privileges.sql
+--   0011_rpc_anon.sql
 
 
 -- >>> 0001_schema.sql <<<
@@ -1352,3 +1354,119 @@ alter table public.subscriptions
 
 comment on column public.subscriptions.pending_plan_id is
   'Plano para o qual esta assinatura está migrando, enquanto a cobrança da troca não é confirmada. Nulo fora de uma troca.';
+
+
+-- >>> 0010_narrow_privileges.sql <<<
+
+-- ---------------------------------------------------------------------------
+-- 0010 — estreitar privilégios de tabela herdados do Supabase
+-- ---------------------------------------------------------------------------
+-- A 0005 declarou o que `authenticated` DEVE ter: select, insert, update,
+-- delete. O que ela não fez foi retirar o que o projeto Supabase já concede por
+-- conta própria. Um projeto novo nasce com `alter default privileges in schema
+-- public grant all on tables to authenticated, service_role` definido pelo papel
+-- `postgres`, de modo que toda tabela criada pelas migrations recebe `arwdDxtm`:
+-- além dos quatro privilégios pretendidos, também TRUNCATE, REFERENCES, TRIGGER
+-- e MAINTAIN. Como a 0005 só somava GRANTs, os quatro excedentes passavam
+-- despercebidos — e o arquivo não descrevia o estado real do banco.
+--
+-- O que mais importa aqui é o TRUNCATE. Diferente de DELETE, ele NÃO passa por
+-- Row Level Security: o PostgreSQL verifica apenas o privilégio de tabela. Com
+-- TRUNCATE em `prayer_entries`, o papel do usuário logado teria, no nível do
+-- banco, como apagar o diário de oração de todas as famílias de uma vez — o
+-- oposto exato da regra de isolamento do projeto. Hoje isso não é alcançável
+-- pela aplicação (o PostgREST não expõe TRUNCATE e nenhuma função SECURITY
+-- INVOKER o executa), então não é uma falha explorável: é um privilégio que
+-- nunca deveria ter existido e cuja única proteção era a ausência de um caminho
+-- até ele. Segurança que depende de não haver caminho é segurança emprestada.
+--
+-- REFERENCES permitiria criar chave estrangeira apontando para essas tabelas, o
+-- que vaza existência de linhas por erro de integridade. TRIGGER permitiria
+-- anexar gatilho a tabela alheia. MAINTAIN (PostgreSQL 17+) libera VACUUM,
+-- ANALYZE e REINDEX. Nenhum deles é usado pelo aplicativo.
+--
+-- `service_role` mantém os seus: ele roda apenas no servidor, já ignora RLS por
+-- definição e é o papel das rotinas administrativas. Em `prayer_entries` ele
+-- continua sem privilégio algum, pela revogação da 0005.
+-- ---------------------------------------------------------------------------
+
+-- 1. Tabelas que já existem.
+revoke truncate, references, trigger on all tables in schema public from authenticated, anon;
+
+-- MAINTAIN só existe a partir do PostgreSQL 17; em 16 o comando nem analisa.
+do $$
+begin
+  if current_setting('server_version_num')::int >= 170000 then
+    execute 'revoke maintain on all tables in schema public from authenticated, anon';
+  end if;
+end $$;
+
+-- 2. Tabelas futuras. A 0005 já somava os quatro privilégios pretendidos ao
+--    default do projeto; aqui o excedente é retirado, para que uma tabela nova
+--    nasça com exatamente o que a 0005 declara.
+alter default privileges in schema public
+  revoke truncate, references, trigger on tables from authenticated;
+
+do $$
+begin
+  if current_setting('server_version_num')::int >= 170000 then
+    execute 'alter default privileges in schema public revoke maintain on tables from authenticated';
+  end if;
+end $$;
+
+-- 3. O diário de oração permanece fora do alcance do papel de serviço.
+--    Repetido de propósito: é a garantia que mais importa no projeto, e um
+--    `grant all ... to service_role` futuro reabriria o acesso em silêncio.
+revoke all on public.prayer_entries from service_role, anon;
+
+
+-- >>> 0011_rpc_anon.sql <<<
+
+-- ---------------------------------------------------------------------------
+-- 0011 — tirar as funções auxiliares do alcance do visitante anônimo
+-- ---------------------------------------------------------------------------
+-- A 0002 termina com `revoke execute on function public.current_family_id()
+-- from public` seguido de `grant ... to authenticated`, declarando a intenção:
+-- essa função é do usuário logado. A intenção não se cumpriu. `revoke ... from
+-- public` remove apenas a entrada PUBLIC da ACL; um projeto Supabase concede
+-- EXECUTE a `anon` NOMINALMENTE, por default privileges do papel `postgres`
+-- (`defaclacl` do tipo `f` traz `anon=X`). A concessão nominal sobrevive à
+-- revogação do PUBLIC, e `anon` continuou podendo chamar
+-- `/rest/v1/rpc/current_family_id`. O linter do Supabase aponta as três.
+--
+-- É o mesmo descuido que a 0010 corrigiu nos privilégios de tabela: declarar o
+-- GRANT pretendido sem retirar o que o projeto já concedeu por conta própria.
+-- A 0006 acertou porque nomeia `anon` e `authenticated` na revogação; aqui
+-- fazemos igual.
+--
+-- Não há vazamento a reparar: as três respondem sobre QUEM CHAMA e, sem sessão,
+-- `auth.uid()` é nulo — `current_family_id()` devolve nulo, `is_admin()` e
+-- `is_family_guardian()` devolvem falso. O que se corrige é a diferença entre o
+-- que as migrations dizem e o que o banco faz, que é justamente o que a 0005 se
+-- propôs a eliminar.
+--
+-- `authenticated` CONTINUA com EXECUTE nas três, de propósito. As políticas de
+-- 0002 são criadas sem `to <role>`, portanto valem para o papel `public` e são
+-- avaliadas com o papel de quem consulta; retirar o EXECUTE do usuário logado
+-- trocaria "nenhuma linha" por erro de permissão em quase toda consulta do
+-- aplicativo. O linter segue avisando sobre isso, e o aviso é aceito: as três
+-- não revelam dado de terceiro.
+--
+-- Revogar de `anon` é seguro porque nenhuma política avaliável por `anon` as
+-- chama: o único privilégio de tabela de `anon` é SELECT em `plans`, cuja
+-- política `plans_select` é `using (true)`. Verificado no banco real depois
+-- desta migration: visitante anônimo continua lendo os quatro planos.
+--
+-- `touch_updated_at` entra junto. É função de gatilho — chamá-la por RPC não
+-- faz sentido (depende de `new`), e os gatilhos continuam disparando porque o
+-- PostgreSQL confere EXECUTE na criação do gatilho, não a cada disparo. Mesmo
+-- raciocínio que a 0006 aplicou a `handle_new_user`.
+-- ---------------------------------------------------------------------------
+
+revoke execute on function public.current_family_id()           from public, anon;
+revoke execute on function public.is_admin()                    from public, anon;
+revoke execute on function public.is_family_guardian(uuid)      from public, anon;
+revoke execute on function public.touch_updated_at()            from public, anon, authenticated;
+
+-- Funções criadas depois desta migration não nascem publicadas para o visitante.
+alter default privileges in schema public revoke execute on functions from anon;

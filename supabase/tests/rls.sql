@@ -63,7 +63,15 @@ from public.profiles p where p.email = 'bruno@teste.selah';
 -- === Como usuário autenticado ===============================================
 begin;
 set local role authenticated;
+-- A identidade é declarada nos DOIS formatos de propósito.
+-- O PostgREST 11 publicava cada claim em seu próprio GUC
+-- (request.jwt.claim.sub); o 12 publica apenas o JSON inteiro em
+-- request.jwt.claims, que é o que o auth.uid() de um projeto Supabase
+-- real lê. Declarar os dois faz esta suíte valer igual no Postgres
+-- local e no banco hospedado — sem isso, auth.uid() voltaria nulo no
+-- Supabase e os testes de isolamento não exercitariam nada.
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
 
 select pg_temp.assert((select count(*) from public.prayer_entries) = 1,
   'Ana alcança apenas o próprio registro de oração');
@@ -80,7 +88,15 @@ rollback;
 
 begin;
 set local role authenticated;
+-- A identidade é declarada nos DOIS formatos de propósito.
+-- O PostgREST 11 publicava cada claim em seu próprio GUC
+-- (request.jwt.claim.sub); o 12 publica apenas o JSON inteiro em
+-- request.jwt.claims, que é o que o auth.uid() de um projeto Supabase
+-- real lê. Declarar os dois faz esta suíte valer igual no Postgres
+-- local e no banco hospedado — sem isso, auth.uid() voltaria nulo no
+-- Supabase e os testes de isolamento não exercitariam nada.
 set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
 
 select pg_temp.assert((select count(*) from public.prayer_entries) = 1,
   'Bruno alcança apenas o próprio registro de oração');
@@ -139,6 +155,31 @@ begin
 end $$;
 select pg_temp.assert((select count(*) from public.plans) = 4,
   'anon lê a tabela de planos (página pública de preços)');
+rollback;
+
+-- === TRUNCATE não passa por RLS =============================================
+-- DELETE é filtrado pelas políticas; TRUNCATE não é — o PostgreSQL confere
+-- apenas o privilégio de tabela. Um projeto Supabase concede `arwdDxtm` a
+-- `authenticated` por default privileges, o que incluía TRUNCATE em
+-- prayer_entries até a 0010 retirá-lo. Sem esta verificação a regressão
+-- voltaria em silêncio: nada no aplicativo chama TRUNCATE, então só o banco
+-- denuncia.
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+do $$
+declare bloqueado boolean := false;
+begin
+  begin
+    execute 'truncate table public.prayer_entries';
+  exception when others then bloqueado := true;
+  end;
+  if not bloqueado then
+    raise exception 'FALHOU  authenticated conseguiu truncar o diário de oração';
+  end if;
+  raise notice 'PASSOU  authenticated NÃO pode truncar o diário de oração';
+end $$;
 rollback;
 
 -- === Como service_role (servidor / painel administrativo) ===================
