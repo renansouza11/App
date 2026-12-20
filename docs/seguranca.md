@@ -236,11 +236,12 @@ Ainda não verificado, por ausência de credenciais:
   [implantacao.md, item 3.6](implantacao.md).
 
   O que já foi exercitado contra a API real, em 2026-12-20, com credenciais do
-  usuário: autenticação (`POST /token/`, token de 10h) e as leituras de
-  `/products/`, `/offers/`, `/subscriptions/` e `/webhook/`. Nenhuma escrita
-  foi feita: a aplicação não tinha o escopo `write`, e o 403 veio antes de
-  qualquer registro ser criado. Isso corrigiu a documentação do projeto, que
-  dizia que bastavam os escopos de recurso;
+  usuário: autenticação (`POST /token/`, token de 10h), as leituras de
+  `/products/`, `/offers/`, `/subscriptions/` e `/webhook/`, e a **criação dos
+  três produtos de assinatura** do SELAH. As três ofertas foram conferidas
+  abrindo a página de checkout: nome certo, "Renovação mensal" e R$ 14,90 /
+  R$ 24,90 / R$ 34,90 — o que confirma, em produção, que o valor vai em reais
+  como string decimal. Nenhuma cobrança foi feita;
 - **os valores vão em reais, como string decimal** (`"14.90"`), conforme a
   documentação, e a conversão está concentrada em `toCaktoAmount`. Como não há
   sandbox, a primeira conferência é visual: abrir a oferta no painel da Cakto e

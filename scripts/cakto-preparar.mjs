@@ -28,6 +28,13 @@ import { createClient } from '@supabase/supabase-js'
 const API = 'https://api.cakto.com.br/public_api'
 const aplicar = process.argv.includes('--aplicar')
 
+/*
+ * --plano=<id> limita a um plano só. Serve para duas coisas: conferir o
+ * formato do que a Cakto devolve criando um produto em vez de três, e repetir
+ * um plano isolado depois de uma falha parcial, sem tocar nos que já saíram.
+ */
+const sóEstePlano = (process.argv.find((a) => a.startsWith('--plano=')) ?? '').split('=')[1] || null
+
 // --- .env.local -------------------------------------------------------------
 try {
   for (const linha of readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split('\n')) {
@@ -64,11 +71,48 @@ exigir('NEXT_PUBLIC_SUPABASE_URL', NEXT_PUBLIC_SUPABASE_URL)
  * a tabela que alimenta a página pública de preços. Exigir a chave de serviço
  * aqui tornaria o ensaio inútil justamente para quem ainda está configurando.
  */
-if (aplicar) exigir('SUPABASE_SERVICE_ROLE_KEY', SUPABASE_SERVICE_ROLE_KEY)
 const chaveLeitura = SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 exigir('SUPABASE_SERVICE_ROLE_KEY ou NEXT_PUBLIC_SUPABASE_ANON_KEY', chaveLeitura)
 
+/*
+ * Sem a chave de serviço dá para criar na Cakto, mas não para gravar o
+ * provider_offer_id. Antes isto abortava. Abortar é pior do que parece: quem
+ * configura costuma ter a chave anon à mão e a de serviço não, e ficaria sem
+ * poder criar nada. Então criamos e imprimimos o UPDATE para aplicar à mão —
+ * nunca o contrário, que seria criar e só então descobrir que não dá para
+ * gravar.
+ */
+const podeGravar = Boolean(SUPABASE_SERVICE_ROLE_KEY)
+if (aplicar && !podeGravar) {
+  console.log(
+    'Sem SUPABASE_SERVICE_ROLE_KEY: os produtos serão criados na Cakto e o\n' +
+      'UPDATE do provider_offer_id será impresso para você aplicar no banco.\n',
+  )
+}
+
 const site = (NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '')
+
+/*
+ * O `salesPage` é mostrado ao comprador no checkout. Com NEXT_PUBLIC_SITE_URL
+ * ainda em localhost, o produto nasceria apontando para um endereço que não
+ * existe para ninguém — e a API pública não edita produto (PUT/DELETE devolvem
+ * 405), então a correção vira trabalho manual no painel.
+ */
+if (aplicar && /^https?:\/\/(localhost|127\.0\.0\.1)/.test(site)) {
+  const seguirAssimMesmo = process.argv.includes('--mesmo-com-localhost')
+  console.error(
+    `NEXT_PUBLIC_SITE_URL está em ${site}.\n\n` +
+      'O endereço da página de vendas vai junto com o produto e é mostrado ao\n' +
+      'comprador, e a API pública não edita produto (405) — a correção fica\n' +
+      'sendo manual, no painel.\n' +
+      (seguirAssimMesmo
+        ? '--mesmo-com-localhost informado: SEGUINDO assim mesmo.\n'
+        : 'Faça o deploy primeiro e ponha o domínio real aqui, ou rode com\n' +
+          '--mesmo-com-localhost se souber que vai corrigir no painel depois.\n' +
+          'Nada foi criado.\n'),
+  )
+  if (!seguirAssimMesmo) process.exit(1)
+}
 
 // --- Cakto ------------------------------------------------------------------
 /**
@@ -181,17 +225,27 @@ const tk = await token()
 console.log('Credenciais e escopos conferidos.\n')
 
 for (const plano of planos) {
+  if (sóEstePlano && plano.id !== sóEstePlano) continue
   if (plano.provider_offer_id) {
     console.log(`· ${plano.id}: já ligado à oferta ${plano.provider_offer_id} — pulando`)
     continue
   }
 
   const payload = {
-    name: `SELAH ${plano.name}`,
+    /*
+     * `plans.name` já vem com a marca ("SELAH Individual"), então NÃO prefixe:
+     * prefixar produzia "SELAH SELAH Individual", que é o nome que o comprador
+     * veria no checkout e na fatura do cartão.
+     */
+    name: plano.name,
     description: plano.description ?? `Plano ${plano.name} do SELAH, assinatura mensal.`,
     price: emReais(plano.price_cents),
     type: 'subscription',
-    salesPage: `${site}/planos`,
+    /*
+     * A página de preços é a âncora #planos da raiz. Não existe rota /planos —
+     * apontar para lá mandaria o comprador para um 404.
+     */
+    salesPage: `${site}/#planos`,
   }
 
   if (!aplicar) {
@@ -217,20 +271,51 @@ for (const plano of planos) {
     continue
   }
 
-  const { error: erroUpdate } = await supabase
-    .from('plans')
-    .update({ provider_offer_id: ofertaId })
-    .eq('id', plano.id)
+  if (podeGravar) {
+    const { error: erroUpdate } = await supabase
+      .from('plans')
+      .update({ provider_offer_id: ofertaId })
+      .eq('id', plano.id)
 
-  if (erroUpdate) {
-    console.error(
-      `! ${plano.id}: oferta ${ofertaId} criada na Cakto, mas o banco não aceitou a gravação ` +
-        `(${erroUpdate.message}). Grave à mão — NÃO rode de novo, senão cria um produto duplicado.`,
+    if (erroUpdate) {
+      console.error(
+        `! ${plano.id}: oferta ${ofertaId} criada na Cakto, mas o banco não aceitou a gravação ` +
+          `(${erroUpdate.message}). Grave à mão — NÃO rode de novo, senão cria um produto duplicado.`,
+      )
+      continue
+    }
+  } else {
+    console.log(
+      `    SQL: update public.plans set provider_offer_id = '${ofertaId}' where id = '${plano.id}';`,
     )
-    continue
   }
 
   console.log(`✓ ${plano.id}: produto ${produto.id}, oferta ${ofertaId} → https://pay.cakto.com.br/${ofertaId}`)
+
+  /*
+   * A recorrência é o ponto que precisa ser conferido com os olhos. Um produto
+   * `type: subscription` cuja oferta saia `intervalType: lifetime` cobra uma
+   * vez e nunca renova — e a API pública não corrige isso (405).
+   */
+  try {
+    const conferir = await api(tk, `/offers/?product=${encodeURIComponent(produto.id)}`)
+    const ofertas = Array.isArray(conferir) ? conferir : (conferir?.results ?? [])
+    for (const o of ofertas) {
+      console.log(
+        `    oferta ${o.id}: R$ ${o.price} | type=${o.type} | intervalType=${o.intervalType} | ` +
+          `interval=${o.interval} | recurrence_period=${o.recurrence_period} | ` +
+          `quantity_recurrences=${o.quantity_recurrences} | default=${o.default} | status=${o.status}`,
+      )
+    }
+  } catch (e) {
+    /*
+     * Conferência é conferência: não pode derrubar o script depois de o produto
+     * já existir. Num lote de três planos, uma exceção aqui deixaria os dois
+     * seguintes sem criar, com o primeiro já na conta.
+     */
+    console.warn(`    (não deu para conferir a oferta: ${e.message.slice(0, 160)})`)
+    console.warn('    Confira a recorrência no painel: tem de ser mensal, não vitalícia.')
+  }
 }
 
 console.log(

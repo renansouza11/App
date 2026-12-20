@@ -112,20 +112,29 @@ PCI-DSS e atende a regra de não pedir dado pessoal desnecessário.
 2. Copie `client_id` e `client_secret` → `CAKTO_CLIENT_ID` e
    `CAKTO_CLIENT_SECRET`. **O `client_secret` é mostrado uma única vez.**
 3. Marque os escopos de recurso — `products`, `offers`, `orders`,
-   `subscriptions`, `webhooks` — **e também `write`**.
+   `subscriptions`, `webhooks` — **e os dois níveis, `read` E `write`**.
 
-   `write` é um **nível à parte**, somado aos escopos de recurso: marcar
-   `products` não o inclui. Sem ele a leitura funciona normalmente e **toda
-   criação responde 403**:
+   `read` e `write` são **níveis à parte**, somados aos escopos de recurso.
+   Marcar `products` não inclui nenhum dos dois, e marcar `write` não inclui
+   `read`. Conferido contra a API em 2026-12-20, nas duas direções:
 
    ```json
+   // com os cinco escopos de recurso, sem write → POST /products/
    {"detail":"Falta para esta ação: nível de acesso Escrita (write).",
     "required_scopes":["products","write"],"code":"insufficient_scope"}
+
+   // depois de marcar write e desmarcar read → GET /offers/
+   {"detail":"Falta para esta ação: nível de acesso Leitura (read).",
+    "required_scopes":["offers","read"],"code":"insufficient_scope"}
    ```
 
-   Isso foi conferido contra a API em 2026-12-20, com uma aplicação que tinha
-   os cinco escopos de recurso e não tinha `write`. `npm run cakto:preparar`
-   confere os escopos antes de criar qualquer coisa e diz qual falta.
+   `npm run cakto:preparar` confere os escopos antes de criar qualquer coisa e
+   diz qual falta.
+
+   **Do que o aplicativo em produção precisa:** `subscriptions` + `write`, e só.
+   É o cancelamento (`POST /subscriptions/{id}/cancel`). O checkout monta uma
+   URL e grava no banco, e o webhook recebe — nenhum dos dois chama a API. O
+   resto (`products`, `offers`, `read`) serve ao script de preparação.
 
 A autenticação é OAuth2 `client_credentials`. O token vale **10 horas**
 (`expires_in: 36000`) e **não existe endpoint de renovação**: pede-se outro. O
@@ -162,13 +171,22 @@ quebrada.
 
 **Conferido contra a API real** (a documentação não deixa isto claro):
 
-- o id da oferta é um **slug curto**, tipo `wdsjeeu`, não um UUID. O id do
-  produto é que é UUID. Quem compõe a URL do checkout é o slug da oferta;
+- o id da oferta é um **slug curto**, tipo `5qrgoj2`, não um UUID. O id do
+  produto é que é UUID. Quem compõe a URL do checkout é o slug da oferta, e ele
+  já vem na resposta da criação do produto;
 - um produto pode ter **várias ofertas**, uma delas marcada `default: true`. É
   a `default` que o script pega;
 - nas respostas de leitura o `price` volta como **número** (`29.9`), enquanto o
   envio é string decimal (`"29.90"`). `centsFromCakto` aceita as duas formas de
-  propósito.
+  propósito;
+- **`type: "subscription"` basta para a recorrência mensal.** Os três produtos
+  do SELAH foram criados assim e a oferta saiu com `recurrence_period: 30`,
+  `quantity_recurrences: -1` (indefinida), `trial_days: 0`, `max_retries: 3` e
+  `retry_interval: 1`. Ou seja: renovação a cada 30 dias, sem fim, e uma
+  renovação recusada é retentada 3 vezes, de um em um dia — é essa a janela em
+  que a assinatura fica `past_due` antes de a Cakto desistir;
+- o preço em reais como string decimal está certo: a página de checkout mostra
+  **R$ 14,90 / mês**, não R$ 1.490,00.
 
 > **Se a conta da Cakto for compartilhada com outro negócio**, escope o webhook
 > do SELAH aos produtos do SELAH (campo `products` no cadastro do webhook).
