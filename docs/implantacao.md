@@ -188,6 +188,15 @@ quebrada.
 - o preço em reais como string decimal está certo: a página de checkout mostra
   **R$ 14,90 / mês**, não R$ 1.490,00.
 
+**Depois do deploy**, com `NEXT_PUBLIC_SITE_URL` já apontando para o domínio
+real, corrija a página de vendas dos três produtos de uma vez:
+
+```bash
+npm run cakto:preparar -- --atualizar-salespage
+```
+
+Ele usa `plans.provider_product_id` (o UUID do produto), não o slug da oferta.
+
 > **Se a conta da Cakto for compartilhada com outro negócio**, escope o webhook
 > do SELAH aos produtos do SELAH (campo `products` no cadastro do webhook).
 > Sem isso, esta rota recebe os eventos dos outros produtos da conta — ela os
@@ -308,9 +317,14 @@ Não há como testar cobrança sem cobrar. O roteiro abaixo gasta o mínimo:
 7. **Estorno** — peça o estorno dessa cobrança no painel da Cakto. Confirme que
    o acesso cai na hora, porque o período deixou de estar pago.
 
-> Alterar valor, periodicidade ou plano de uma assinatura **não é suportado pela
-> API pública da Cakto** hoje (os endpoints de `PUT`/`DELETE` devolvem 405). A
-> troca de plano no SELAH, por isso, passa por um novo checkout.
+> Alterar o **plano de uma assinatura já existente** não é suportado pela API
+> pública da Cakto. A troca de plano no SELAH, por isso, passa por um novo
+> checkout.
+>
+> O **produto**, esse sim, é editável: `PATCH /products/{id}/` responde 200 —
+> conferido. (`PUT` no mesmo endereço devolve 400 pedindo o corpo inteiro:
+> `name`, `description` e `prices`.) É o que permite corrigir a página de
+> vendas depois do deploy com um comando, em vez de três edições no painel.
 
 ## 4. Vercel
 

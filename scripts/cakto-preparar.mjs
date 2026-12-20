@@ -35,6 +35,17 @@ const aplicar = process.argv.includes('--aplicar')
  */
 const sóEstePlano = (process.argv.find((a) => a.startsWith('--plano=')) ?? '').split('=')[1] || null
 
+/*
+ * --atualizar-salespage corrige a página de vendas dos produtos que já existem,
+ * sem criar nada. É o que se roda depois do deploy, quando NEXT_PUBLIC_SITE_URL
+ * finalmente aponta para o domínio de verdade.
+ *
+ * `PATCH /products/{id}/` responde 200 — conferido contra a API. (`PUT` também
+ * existe, mas exige o corpo inteiro: sem name, description e prices devolve
+ * 400.)
+ */
+const atualizarSalesPage = process.argv.includes('--atualizar-salespage')
+
 // --- .env.local -------------------------------------------------------------
 try {
   for (const linha of readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split('\n')) {
@@ -94,17 +105,17 @@ const site = (NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, ''
 
 /*
  * O `salesPage` é mostrado ao comprador no checkout. Com NEXT_PUBLIC_SITE_URL
- * ainda em localhost, o produto nasceria apontando para um endereço que não
- * existe para ninguém — e a API pública não edita produto (PUT/DELETE devolvem
- * 405), então a correção vira trabalho manual no painel.
+ * ainda em localhost, o produto nasce apontando para um endereço que não
+ * existe para ninguém. Dá para corrigir depois com --atualizar-salespage, mas
+ * é melhor não precisar.
  */
 if (aplicar && /^https?:\/\/(localhost|127\.0\.0\.1)/.test(site)) {
   const seguirAssimMesmo = process.argv.includes('--mesmo-com-localhost')
   console.error(
     `NEXT_PUBLIC_SITE_URL está em ${site}.\n\n` +
       'O endereço da página de vendas vai junto com o produto e é mostrado ao\n' +
-      'comprador, e a API pública não edita produto (405) — a correção fica\n' +
-      'sendo manual, no painel.\n' +
+      'comprador. Dá para corrigir depois do deploy com\n' +
+      '  npm run cakto:preparar -- --atualizar-salespage\n' +
       (seguirAssimMesmo
         ? '--mesmo-com-localhost informado: SEGUINDO assim mesmo.\n'
         : 'Faça o deploy primeiro e ponha o domínio real aqui, ou rode com\n' +
@@ -143,8 +154,8 @@ async function token() {
   /*
    * Conferir os escopos AGORA, e não descobrir pelo 403 no meio do caminho: se
    * o primeiro produto é criado e o segundo falha, fica um produto solto numa
-   * conta real — e a API pública não apaga produto (PUT/DELETE devolvem 405),
-   * então a limpeza vira trabalho manual no painel.
+   * conta real. Produto criado por engano se arquiva no painel; a API pública
+   * não tem rota de exclusão.
    */
   const concedidos = String(json.scope ?? '').split(/\s+/).filter(Boolean)
   const faltando = ESCOPOS_NECESSARIOS.filter((e) => !concedidos.includes(e))
@@ -205,13 +216,45 @@ const supabase = createClient(NEXT_PUBLIC_SUPABASE_URL, chaveLeitura, {
 
 const { data: planos, error } = await supabase
   .from('plans')
-  .select('id, name, description, price_cents, provider_offer_id')
+  .select('id, name, description, price_cents, provider_offer_id, provider_product_id')
   .neq('id', 'free')
   .order('sort_order', { ascending: true })
 
 if (error) {
   console.error('Não foi possível ler os planos:', error.message)
   process.exit(1)
+}
+
+if (atualizarSalesPage) {
+  const tkAtualiza = await token()
+  const destino = `${site}/#planos`
+  console.log(`>> Atualizando a página de vendas dos produtos para ${destino}\n`)
+
+  for (const plano of planos) {
+    if (sóEstePlano && plano.id !== sóEstePlano) continue
+    if (!plano.provider_offer_id) {
+      console.log(`· ${plano.id}: sem oferta ligada — nada a atualizar`)
+      continue
+    }
+    if (!plano.provider_product_id) {
+      console.log(
+        `! ${plano.id}: oferta ${plano.provider_offer_id} ligada, mas sem provider_product_id ` +
+          'no banco. A atualização precisa do id do PRODUTO, não do da oferta. ' +
+          'Pegue no painel e grave em plans.provider_product_id.',
+      )
+      continue
+    }
+    try {
+      await api(tkAtualiza, `/products/${encodeURIComponent(plano.provider_product_id)}/`, {
+        method: 'PATCH',
+        body: { salesPage: destino },
+      })
+      console.log(`✓ ${plano.id}: página de vendas agora é ${destino}`)
+    } catch (e) {
+      console.error(`! ${plano.id}: ${e.message.slice(0, 200)}`)
+    }
+  }
+  process.exit(0)
 }
 
 console.log(aplicar ? '>> MODO REAL: criando na Cakto\n' : '>> ENSAIO (use --aplicar para valer)\n')
@@ -274,7 +317,7 @@ for (const plano of planos) {
   if (podeGravar) {
     const { error: erroUpdate } = await supabase
       .from('plans')
-      .update({ provider_offer_id: ofertaId })
+      .update({ provider_offer_id: ofertaId, provider_product_id: produto.id })
       .eq('id', plano.id)
 
     if (erroUpdate) {
@@ -286,7 +329,8 @@ for (const plano of planos) {
     }
   } else {
     console.log(
-      `    SQL: update public.plans set provider_offer_id = '${ofertaId}' where id = '${plano.id}';`,
+      `    SQL: update public.plans set provider_offer_id = '${ofertaId}', ` +
+        `provider_product_id = '${produto.id}' where id = '${plano.id}';`,
     )
   }
 
@@ -295,7 +339,8 @@ for (const plano of planos) {
   /*
    * A recorrência é o ponto que precisa ser conferido com os olhos. Um produto
    * `type: subscription` cuja oferta saia `intervalType: lifetime` cobra uma
-   * vez e nunca renova — e a API pública não corrige isso (405).
+   * vez e nunca renova, e a recorrência de uma oferta já criada não é algo que
+   * este script saiba consertar — no SELAH ela saiu mensal, conferido.
    */
   try {
     const conferir = await api(tk, `/offers/?product=${encodeURIComponent(produto.id)}`)
