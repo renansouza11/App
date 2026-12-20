@@ -57,11 +57,30 @@ function exigir(nome, valor) {
 exigir('CAKTO_CLIENT_ID', CAKTO_CLIENT_ID)
 exigir('CAKTO_CLIENT_SECRET', CAKTO_CLIENT_SECRET)
 exigir('NEXT_PUBLIC_SUPABASE_URL', NEXT_PUBLIC_SUPABASE_URL)
-exigir('SUPABASE_SERVICE_ROLE_KEY', SUPABASE_SERVICE_ROLE_KEY)
+
+/*
+ * A chave de serviço só é necessária para GRAVAR o provider_offer_id. Para o
+ * ensaio basta ler os planos, e `plans` é legível por `anon` de propósito — é
+ * a tabela que alimenta a página pública de preços. Exigir a chave de serviço
+ * aqui tornaria o ensaio inútil justamente para quem ainda está configurando.
+ */
+if (aplicar) exigir('SUPABASE_SERVICE_ROLE_KEY', SUPABASE_SERVICE_ROLE_KEY)
+const chaveLeitura = SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+exigir('SUPABASE_SERVICE_ROLE_KEY ou NEXT_PUBLIC_SUPABASE_ANON_KEY', chaveLeitura)
 
 const site = (NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '')
 
 // --- Cakto ------------------------------------------------------------------
+/**
+ * Escopos que este script precisa.
+ *
+ * `write` é um NÍVEL à parte, somado aos escopos de recurso — não é um
+ * guarda-chuva que os inclui, nem é incluído por eles. Verificado contra a API:
+ * com `products` mas sem `write`, `POST /products/` responde
+ * 403 `insufficient_scope` com `required_scopes: ["products","write"]`.
+ */
+const ESCOPOS_NECESSARIOS = ['products', 'offers', 'write']
+
 async function token() {
   const corpo = new URLSearchParams({
     client_id: CAKTO_CLIENT_ID,
@@ -76,6 +95,27 @@ async function token() {
   if (!r.ok) throw new Error(`token: HTTP ${r.status} — ${texto.slice(0, 300)}`)
   const json = JSON.parse(texto)
   if (!json.access_token) throw new Error(`token: resposta sem access_token — ${texto.slice(0, 300)}`)
+
+  /*
+   * Conferir os escopos AGORA, e não descobrir pelo 403 no meio do caminho: se
+   * o primeiro produto é criado e o segundo falha, fica um produto solto numa
+   * conta real — e a API pública não apaga produto (PUT/DELETE devolvem 405),
+   * então a limpeza vira trabalho manual no painel.
+   */
+  const concedidos = String(json.scope ?? '').split(/\s+/).filter(Boolean)
+  const faltando = ESCOPOS_NECESSARIOS.filter((e) => !concedidos.includes(e))
+  if (faltando.length > 0) {
+    console.error(
+      `\nA aplicação da Cakto não tem os escopos necessários.\n` +
+        `  concedidos: ${concedidos.join(' ') || '(nenhum)'}\n` +
+        `  faltando:   ${faltando.join(' ')}\n\n` +
+        'No painel da Cakto, edite a aplicação e marque também esses escopos.\n' +
+        'Atenção: "write" é um nível separado — marcar "products" não o inclui.\n' +
+        'Nada foi criado.',
+    )
+    process.exit(1)
+  }
+
   return json.access_token
 }
 
@@ -115,7 +155,7 @@ function ofertaDoProduto(produto) {
 }
 
 // --- Execução ---------------------------------------------------------------
-const supabase = createClient(NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+const supabase = createClient(NEXT_PUBLIC_SUPABASE_URL, chaveLeitura, {
   auth: { persistSession: false },
 })
 
@@ -132,7 +172,13 @@ if (error) {
 
 console.log(aplicar ? '>> MODO REAL: criando na Cakto\n' : '>> ENSAIO (use --aplicar para valer)\n')
 
-const tk = aplicar ? await token() : null
+/*
+ * O token é pedido nos dois modos. No ensaio ele não cria nada, mas é o que
+ * prova que client_id, client_secret e escopos estão certos — que é a dúvida
+ * que traz alguém ao ensaio.
+ */
+const tk = await token()
+console.log('Credenciais e escopos conferidos.\n')
 
 for (const plano of planos) {
   if (plano.provider_offer_id) {

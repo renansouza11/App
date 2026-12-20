@@ -111,9 +111,21 @@ PCI-DSS e atende a regra de não pedir dado pessoal desnecessário.
 1. No painel da Cakto: **Integrações → API pública → criar aplicação**.
 2. Copie `client_id` e `client_secret` → `CAKTO_CLIENT_ID` e
    `CAKTO_CLIENT_SECRET`. **O `client_secret` é mostrado uma única vez.**
-3. Marque os escopos **um a um**: `products`, `offers`, `orders`,
-   `subscriptions`, `webhooks`. Na Cakto os escopos **não são herdados** de um
-   escopo `write` genérico — faltando um, a chamada correspondente devolve 403.
+3. Marque os escopos de recurso — `products`, `offers`, `orders`,
+   `subscriptions`, `webhooks` — **e também `write`**.
+
+   `write` é um **nível à parte**, somado aos escopos de recurso: marcar
+   `products` não o inclui. Sem ele a leitura funciona normalmente e **toda
+   criação responde 403**:
+
+   ```json
+   {"detail":"Falta para esta ação: nível de acesso Escrita (write).",
+    "required_scopes":["products","write"],"code":"insufficient_scope"}
+   ```
+
+   Isso foi conferido contra a API em 2026-12-20, com uma aplicação que tinha
+   os cinco escopos de recurso e não tinha `write`. `npm run cakto:preparar`
+   confere os escopos antes de criar qualquer coisa e diz qual falta.
 
 A autenticação é OAuth2 `client_credentials`. O token vale **10 horas**
 (`expires_in: 36000`) e **não existe endpoint de renovação**: pede-se outro. O
@@ -147,6 +159,22 @@ update public.plans set provider_offer_id = 'ID_DA_OFERTA' where id = 'premium';
 Sem esse id, o botão "Assinar" responde **503 `offer_not_linked`** e diz que o
 plano ainda não está disponível — em vez de mandar a pessoa para uma página
 quebrada.
+
+**Conferido contra a API real** (a documentação não deixa isto claro):
+
+- o id da oferta é um **slug curto**, tipo `wdsjeeu`, não um UUID. O id do
+  produto é que é UUID. Quem compõe a URL do checkout é o slug da oferta;
+- um produto pode ter **várias ofertas**, uma delas marcada `default: true`. É
+  a `default` que o script pega;
+- nas respostas de leitura o `price` volta como **número** (`29.9`), enquanto o
+  envio é string decimal (`"29.90"`). `centsFromCakto` aceita as duas formas de
+  propósito.
+
+> **Se a conta da Cakto for compartilhada com outro negócio**, escope o webhook
+> do SELAH aos produtos do SELAH (campo `products` no cadastro do webhook).
+> Sem isso, esta rota recebe os eventos dos outros produtos da conta — ela os
+> registra e não libera acesso a ninguém, o que é o comportamento certo, mas
+> enche `payment_events` de evento alheio.
 
 > **Confira o preço no painel da Cakto antes de divulgar qualquer link.** A API
 > recebe valores em **reais, como string decimal** (`"14.90"`), não em centavos.

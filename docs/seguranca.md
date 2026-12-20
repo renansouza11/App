@@ -230,12 +230,17 @@ Verificado contra o Supabase hospedado, pela interface do aplicativo:
 Ainda não verificado, por ausência de credenciais:
 
 - nenhuma chamada real ao Gemini;
-- **nenhuma chamada real à API da Cakto.** O cliente em
-  `src/lib/payments/cakto.ts` e o script `scripts/cakto-preparar.mjs` foram
-  escritos contra a documentação pública, não contra a API em execução. A Cakto
-  **não tem sandbox**: não existe forma de exercitar uma cobrança sem cobrar
-  alguém de verdade. O roteiro de conferência, com o gasto mínimo possível,
-  está em [implantacao.md, item 3.6](implantacao.md);
+- **nenhuma cobrança.** A Cakto **não tem sandbox**: não existe forma de
+  exercitar uma cobrança sem cobrar alguém de verdade. O roteiro de
+  conferência, com o gasto mínimo possível, está em
+  [implantacao.md, item 3.6](implantacao.md).
+
+  O que já foi exercitado contra a API real, em 2026-12-20, com credenciais do
+  usuário: autenticação (`POST /token/`, token de 10h) e as leituras de
+  `/products/`, `/offers/`, `/subscriptions/` e `/webhook/`. Nenhuma escrita
+  foi feita: a aplicação não tinha o escopo `write`, e o 403 veio antes de
+  qualquer registro ser criado. Isso corrigiu a documentação do projeto, que
+  dizia que bastavam os escopos de recurso;
 - **os valores vão em reais, como string decimal** (`"14.90"`), conforme a
   documentação, e a conversão está concentrada em `toCaktoAmount`. Como não há
   sandbox, a primeira conferência é visual: abrir a oferta no painel da Cakto e
