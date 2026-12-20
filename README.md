@@ -1,7 +1,7 @@
 # SELAH
 
 Plataforma de espiritualidade e desenvolvimento familiar cristão.
-Next.js 15 · TypeScript · Tailwind · Supabase · Gemini · Appmax.
+Next.js 15 · TypeScript · Tailwind · Supabase · Gemini · Cakto.
 
 > **Cultive sua fé. Fortaleça sua família.**
 
@@ -18,40 +18,48 @@ Next.js 15 · TypeScript · Tailwind · Supabase · Gemini · Appmax.
 | Dashboard do assinante | Completo |
 | Devocionais, jornadas, família, Kids, diário de oração | Completos |
 | Geração com IA (Gemini) + verificação de referências | Completa |
-| Assinaturas (Appmax, cartão recorrente) + webhook assinado como fonte de verdade | Completo |
+| Assinaturas (Cakto, checkout hospedado) + webhook assinado como fonte de verdade | Completo |
 | Painel administrativo | Completo |
 | Banco de dados, RLS, migrations versionadas | Completos e **testados** |
 | Termos de uso e política de privacidade | Minutas, pendentes de revisão jurídica |
 
-**O que já rodou contra serviço real:** as migrations e os GRANT foram
-aplicados num projeto Supabase e verificados — 40 políticas, nenhuma tabela sem
-política, `service_role` sem permissão sobre o diário de oração, e o gatilho de
-cadastro criando perfil, família, membro `owner`, preferências e assinatura
-`free/active`.
+**O que já rodou contra serviço real:** as 12 migrations e os GRANT foram
+aplicados num projeto Supabase hospedado e verificados — 40 políticas, nenhuma
+tabela sem política, `service_role` sem permissão sobre o diário de oração, e o
+gatilho de cadastro criando perfil, família, membro `owner`, preferências e
+assinatura `free/active`. O aplicativo foi percorrido pela interface contra esse
+projeto: cadastro, login, onboarding e nove rotas privadas, sem erro de console.
+As contas de teste foram apagadas depois.
 
 **O que nunca foi executado contra serviço real:** nenhuma chamada ao Gemini e
-**nenhuma chamada à API da Appmax**, nem em sandbox. O cliente de pagamentos foi
-escrito contra a documentação oficial, não contra a API em execução. Duas coisas
-dependem de confirmação em sandbox antes de qualquer cobrança real:
+**nenhuma chamada à API da Cakto**. O cliente de pagamentos foi escrito contra a
+documentação pública, não contra a API em execução — e a Cakto **não tem
+sandbox**: não existe como exercitar uma cobrança sem cobrar alguém de verdade.
 
-1. **a unidade monetária** de `POST /v1/orders` — a documentação não a declara, e
-   o código assume centavos; se estiver errado, R$14,90 vira R$1.490,00 ou R$0,15;
-2. **a forma do objeto global do Appmax JS**, que a documentação não publica.
+Antes de abrir ao público, duas coisas precisam de conferência manual:
 
-O procedimento está em [docs/implantacao.md](docs/implantacao.md), itens 3.5 e
-3.6. Até isso estar conferido, mantenha `APPMAX_ENV=sandbox`.
+1. **o preço de cada oferta**, visto no painel da Cakto. Os valores vão em
+   reais como string decimal (`"14.90"`); abra a oferta e confira se diz
+   R$ 14,90 antes de divulgar o link;
+2. **uma assinatura de verdade do plano mais barato**, para ver o webhook
+   liberar o acesso, o cancelamento preservar o período pago e o estorno
+   derrubá-lo.
+
+O roteiro, com o gasto mínimo possível, está em
+[docs/implantacao.md](docs/implantacao.md), item 3.6.
 
 **O que foi executado de verdade:**
 
 - As migrations foram aplicadas em um PostgreSQL 16 real e o isolamento entre
-  famílias foi testado com 23 asserções — inclusive a de que o cliente
+  famílias foi testado com 27 asserções — inclusive a de que o cliente
   administrativo não alcança o diário de oração, e a de que o banco recusa duas
   assinaturas vivas para a mesma família. Rode com `npm run test:db`.
-- A verificação de assinatura do webhook foi exercitada por teste HTTP contra a
-  rota em execução: sem header, com assinatura forjada, curta ou feita com outro
-  segredo → 401 nos quatro casos; assinatura válida com o segredo corrente, com
-  o anterior (rotação) e em hex maiúsculo → aceita nos três. Sem segredo
-  configurado, a rota responde 503 em vez de aceitar tudo.
+- A verificação de assinatura do webhook segue o exemplo oficial da Cakto
+  (HMAC-SHA256 sobre `{timestamp}.{corpo cru}`, header `v1=<hex>`, tolerância de
+  5 minutos, comparação em tempo constante). Sem segredo configurado, a rota
+  responde 503 em vez de aceitar tudo. Isso **não** foi exercitado contra uma
+  entrega real da Cakto — a fórmula é diferente da do provedor anterior, cujos
+  testes não se transferem.
 - As 22 telas do produto foram renderizadas e conferidas em viewport de iPhone,
   com o aplicativo rodando contra um PostgreSQL com este schema, estas
   políticas e uma camada REST real, após login com sessão e cookies. As
@@ -80,12 +88,10 @@ rotas privadas redirecionam para `/configuracao-necessaria` em vez de quebrar.
 | `SUPABASE_SERVICE_ROLE_KEY` | **somente servidor** | sim |
 | `GEMINI_API_KEY` | somente servidor | para a IA |
 | `GEMINI_MODEL` | somente servidor | opcional |
-| `APPMAX_CLIENT_ID` | somente servidor | para cobrança |
-| `APPMAX_CLIENT_SECRET` | **somente servidor** | para cobrança |
-| `APPMAX_ENV` | somente servidor | opcional; padrão `sandbox` |
-| `APPMAX_WEBHOOK_SECRET` | somente servidor | **sem ele o webhook responde 503** |
-| `NEXT_PUBLIC_APPMAX_EXTERNAL_ID` | cliente | para tokenizar o cartão |
-| `NEXT_PUBLIC_APPMAX_ENV` | cliente | opcional; padrão `sandbox` |
+| `CAKTO_CLIENT_ID` | somente servidor | para cobrança |
+| `CAKTO_CLIENT_SECRET` | **somente servidor** | para cobrança |
+| `CAKTO_WEBHOOK_SECRET` | somente servidor | **sem ele o webhook responde 503** |
+| `CAKTO_WEBHOOK_TOLERANCE_SECONDS` | somente servidor | opcional; padrão 300 |
 | `NEXT_PUBLIC_SITE_URL` | links de e-mail e retorno | sim |
 
 Nenhuma chave de serviço é importada em componente de cliente. Os módulos que
@@ -161,7 +167,7 @@ src/
     actions/         Server Actions (toda escrita passa por aqui)
     data/            leituras (server-only)
     ai/              prompts, Gemini, validação de referências bíblicas
-    payments/        cliente Appmax (servidor) e ponte com o Appmax JS (navegador)
+    payments/        cliente Cakto (servidor): checkout, assinaturas, webhook
 supabase/
   migrations/        SQL versionado
   tests/             testes de isolamento
@@ -173,5 +179,5 @@ docs/                implantação e modelo de segurança
 
 ## Leia também
 
-- [docs/implantacao.md](docs/implantacao.md) — Supabase, Gemini, Appmax, webhook, Vercel
+- [docs/implantacao.md](docs/implantacao.md) — Supabase, Gemini, Cakto, webhook, Vercel
 - [docs/seguranca.md](docs/seguranca.md) — modelo de segurança, privacidade e regras da IA

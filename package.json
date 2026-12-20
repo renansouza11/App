@@ -9,7 +9,8 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test:db": "bash scripts/test-rls.sh",
-    "db:bundle": "bash scripts/bundle-sql.sh"
+    "db:bundle": "bash scripts/bundle-sql.sh",
+    "cakto:preparar": "node scripts/cakto-preparar.mjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",

@@ -2,7 +2,7 @@ import { SubscriptionPanel } from '@/components/app/subscription-panel'
 import { Reveal } from '@/components/motion'
 import { requireOnboarded } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { isAppmaxConfigured } from '@/lib/payments/appmax'
+import { isCaktoConfigured } from '@/lib/payments/cakto'
 import type { Plan, PlanTier } from '@/types/database'
 
 export const metadata = { title: 'Assinatura' }
@@ -36,12 +36,11 @@ export default async function AssinaturaPage() {
         subscription={ctx.subscription}
         currentTier={tier}
         /*
-         * Precisa dos dois lados: a credencial do servidor, que cobra, e o
-         * externalId público, sem o qual o navegador não tokeniza o cartão.
+         * Checkout hospedado: basta a credencial do servidor, que é quem monta
+         * o link da Cakto. Nada de chave pública no navegador, porque o
+         * navegador não fala com a processadora.
          */
-        paymentsConfigured={
-          isAppmaxConfigured() && Boolean(process.env.NEXT_PUBLIC_APPMAX_EXTERNAL_ID)
-        }
+        paymentsConfigured={isCaktoConfigured()}
       />
     </div>
   )

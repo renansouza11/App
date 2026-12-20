@@ -66,65 +66,82 @@ afeta zero linhas.
 
 ## 4. Pagamentos
 
-Provedor: **Appmax**.
+Provedor: **Cakto**, em **checkout hospedado**.
+
+A decisão de desenho que governa tudo aqui: o pagamento acontece numa página da
+Cakto, não no SELAH. O assinante é levado para `pay.cakto.com.br/{oferta}` e
+informa cartão, CPF e telefone **à Cakto**. Duas consequências:
+
+- **nenhum dado de cartão existe no SELAH** — nem número, nem validade, nem CVV,
+  nem token. O projeto fica fora do escopo PCI-DSS por não tocar no dado, e não
+  por tratá-lo com cuidado;
+- **não pedimos CPF nem telefone**. Eram exigidos pelo modelo anterior, de
+  cobrança direta. Hoje não há formulário que os peça, o que atende à regra de
+  não solicitar dado pessoal desnecessário.
+
+Como não há sandbox na Cakto, essa escolha também é a que permite conferir o
+máximo sem cobrar ninguém.
 
 - `POST /api/pagamentos/webhook` é a **única** fonte de verdade sobre o status
-  de uma assinatura. O retorno do checkout no navegador nunca libera acesso.
-- **A assinatura HMAC do webhook é conferida de verdade.** A Appmax manda o
-  header `Signature` com `hex(HMAC-SHA256(segredo, corpo cru))`. A rota lê o
-  corpo cru antes de qualquer parse (reserializar o JSON mudaria o hash) e
-  compara com `crypto.timingSafeEqual`. O que não confere recebe 401 e não é
-  processado.
-
-  Verificado por teste HTTP contra a rota em execução: sem header, com
-  assinatura forjada, com assinatura curta e com assinatura feita com outro
-  segredo → **401** nos quatro casos; assinatura válida com o segredo corrente,
-  com o segredo anterior (rotação) e em hex maiúsculo → **aceita** nos três.
-- **Sem `APPMAX_WEBHOOK_SECRET` a rota responde 503**, em vez de aceitar tudo.
+  de uma assinatura. A tela nunca libera acesso.
+- **A assinatura HMAC do webhook é conferida de verdade.** A Cakto manda
+  `X-Cakto-Timestamp` e `X-Cakto-Signature: v1=<hex>`, com
+  `HMAC-SHA256(segredo, "{timestamp}.{corpo cru}")`. A rota lê o corpo cru antes
+  de qualquer parse (reserializar o JSON mudaria o hash), compara com
+  `crypto.timingSafeEqual` e exige que o timestamp esteja dentro de 5 minutos —
+  sem essa janela, uma entrega capturada poderia ser reenviada indefinidamente.
+  O que não confere recebe 401 e não é processado.
+- **O campo `secret` do corpo é ignorado.** A Cakto o inclui no payload, e é
+  tentador conferi-lo. Mas conferir o corpo contra si mesmo não prova nada:
+  quem consegue forjar o corpo forja o campo junto. Só o HMAC sobre o corpo cru,
+  com um segredo que não viaja, prova origem.
+- **Sem `CAKTO_WEBHOOK_SECRET` a rota responde 503**, em vez de aceitar tudo.
   Um webhook sem verificação de assinatura seria um endpoint público capaz de
-  liberar acesso pago. Também verificado por teste.
-- **A notificação não é a palavra final — o estado atual do pedido é.** Antes de
-  liberar acesso, a rota relê `GET /v1/orders/{order_id}` com as nossas
-  credenciais. A assinatura HMAC prova que a mensagem veio da Appmax, não que o
-  pedido ainda esteja pago: a ordem de entrega dos eventos não é garantida e um
-  estorno pode já ter acontecido. Status fora da lista conhecida de "pago" é
-  tratado como não pago — o lado seguro do erro.
-- **Falha de infraestrutura não vira "evento ignorado".** Se a releitura falha,
-  ou se o banco está indisponível em qualquer das consultas que decidem acesso,
-  a rota devolve 502 **sem** marcar o evento como processado. A Appmax reentrega
-  4 vezes (na hora, +10s, +100s, +1000s). Engolir esses erros perderia uma
-  confirmação de pagamento em silêncio, e o assinante ficaria pagando sem
-  acesso.
-- Idempotência por `payment_events.event_id` único mais `processed_at`, nas
-  chaves que a própria Appmax sugere: `order_id + event` para pedidos,
-  `event + subscription_id + order_id` para assinaturas. Uma reentrega não
-  concede acesso duas vezes.
-- **Proteção contra cobrança dupla.** A recorrência (`POST /v1/subscriptions`)
-  é criada uma vez só, protegida pelo `provider_subscription_id` já gravado. Se
-  a gravação final falhar logo depois de criar a recorrência, a rota responde
-  200 em vez de pedir reentrega — pedir reentrega criaria uma segunda assinatura
-  recorrente e o assinante seria cobrado duas vezes por mês. O vínculo é
-  consertado pelo evento `subscription_created`, que chega com o `order_id` e
-  reencontra a mesma linha.
-- **Nenhum dado de cartão passa pelo SELAH.** O número, a validade e o CVV são
-  tokenizados no navegador pelo Appmax JS e vão direto para a Appmax; o servidor
-  recebe só um token de uso único. A alternativa, `POST /v1/payments/tokenize`
-  chamada do nosso servidor, colocaria o projeto dentro do escopo PCI-DSS.
-- O IP da sessão é coletado pelo Appmax JS, não pelo nosso header: a
-  documentação diz que essa coleta é obrigatória e que "não existe alternativa
-  via API só para esta etapa".
-- Os metadados enviados à Appmax (`selah_family_id`, `selah_plan_id`) são só
-  identificadores internos. A documentação avisa que metadata volta **sem
-  máscara** em consultas e webhooks, então nada de CPF, cartão, token ou dado
-  pessoal vai ali.
-- A linha em `subscriptions` é gravada **antes** da cobrança, como `pending`:
-  o webhook pode chegar em segundos e precisa achar a assinatura. Se a gravação
-  falha, nada é cobrado.
+  liberar acesso pago de graça.
+- **Os dados pessoais do comprador não são gravados.** Antes de escrever em
+  `payment_events.payload`, a rota remove o `secret` (é uma credencial, e
+  guardá-la em milhares de linhas de auditoria seria espalhá-la) e o bloco
+  `customer` — nome, e-mail, CPF, telefone —, guardando apenas um id. Esses
+  dados existem no painel da Cakto, que é a fonte; copiá-los para cá recriaria
+  justamente o cadastro que decidimos não ter.
+- **A identidade do comprador não é adivinhada.** O vínculo entre a compra e a
+  família vem de `checkout_intents`: antes de mandar alguém para a Cakto,
+  gravamos a intenção e mandamos um token aleatório em `?callback=`. O token é
+  aleatório, e não o `family_id`, porque a URL fica à vista do comprador e da
+  Cakto — um id interno ali permitiria forjar um `callback` apontando para a
+  família de outra pessoa. É de uso único. Um pagamento que chega sem intenção
+  conhecida e sem assinatura conhecida é registrado e **não libera acesso a
+  ninguém**: casar por e-mail deixaria alguém assumir a assinatura de outro.
+- `checkout_intents` é **somente leitura** para o usuário logado, e só da
+  própria família (RLS, com `force row level security`). Se ele pudesse
+  inserir, criaria uma intenção apontando para o Premium e a consumiria sem
+  pagar. Verificado por teste: usuário logado não insere; Ana lê a própria
+  intenção; Bruno não alcança a dela.
+- **Falha no meio não vira "evento ignorado" — mas aqui o cuidado é outro.** A
+  Cakto **não reentrega uma resposta não-2xx**; a retentativa automática só
+  ocorre quando a entrega falha antes da resposta (rede ou timeout). Então um
+  erro nosso é uma confirmação perdida até alguém reenviar à mão. Por isso
+  `processed_at` só é gravado no fim, depois do efeito: o reenvio manual
+  reprocessa de verdade em vez de ser descartado como repetido. E por isso o
+  caminho é curto e sem chamada de rede — a Cakto corta a conexão em 8 segundos.
+- Idempotência por `payment_events.event_id` único
+  (`cakto:{evento}:{data.id}`) mais `processed_at`. A Cakto não manda id por
+  entrega; a documentação recomenda deduplicar pelo id do pedido, e o nome do
+  evento entra na chave porque o mesmo pedido gera eventos diferentes ao longo
+  da vida da assinatura.
+- **Nenhuma transição encurta um período já pago.** A ordem de entrega dos
+  eventos não é garantida, então a renovação só estende. A exceção é
+  deliberada: `refund` e `chargeback` cortam o acesso na hora, porque o período
+  deixou de estar pago.
+- **Cancelar não tira o que já foi pago.** A rota de cancelamento promete
+  acesso até o fim do período, e `getSessionContext` reconhece assinatura
+  cancelada cujo `current_period_end` ainda está no futuro. Sem isso a promessa
+  seria falsa e a pessoa perderia o mês que pagou no instante do clique.
 - O cancelamento é de um clique, sem retenção, sem pergunta obrigatória e sem
-  apelo emocional. Isso é uma decisão de produto registrada em código, não um
-  detalhe de interface.
-
----
+  apelo emocional. A chamada à Cakto vem **antes** da gravação local: ao
+  contrário, a tela diria "cancelado" e a cobrança seguiria no mês seguinte.
+  Isso é uma decisão de produto registrada em código, não um detalhe de
+  interface.
 
 ## 5. Regras da IA
 
@@ -199,34 +216,34 @@ Já verificado contra o projeto Supabase real:
   apagados em seguida;
 - o linter de segurança do Supabase, que motivou a migration `0006`.
 
+Verificado contra o Supabase hospedado, pela interface do aplicativo:
+
+- cadastro, login pelo GoTrue real, onboarding percorrido e persistido, e nove
+  rotas privadas abrindo sem erro de console;
+- as rotas privadas redirecionam quem não está autenticado; `/admin` recusa
+  quem não é administrador; o conteúdo de plano pago recusa quem está no
+  gratuito;
+- com um token real, o PostgREST devolve só o perfil do próprio usuário, aceita
+  a escrita do próprio registro e **recusa** uma inserção com `user_id` forjado;
+- as contas de teste foram apagadas depois.
+
 Ainda não verificado, por ausência de credenciais:
 
 - nenhuma chamada real ao Gemini;
-- **nenhuma chamada real à API da Appmax**, nem em sandbox. O cliente em
-  `src/lib/payments/appmax.ts` foi escrito contra a documentação oficial lida
-  nesta data, não contra a API em execução. O que foi exercitado de verdade é a
-  verificação de assinatura do webhook, por teste HTTP contra a rota rodando;
-- **a unidade monetária não está confirmada** e é o risco aberto mais
-  importante. A documentação não declara se `unit_value` e `products_value` em
-  `POST /v1/orders` são reais ou centavos: o único endpoint que declara a
-  unidade (`/v1/payment-link`) diz centavos, os exemplos de pedido usam inteiros
-  compatíveis com centavos mas a prosa da mesma página fala em reais, e os
-  exemplos de assinatura usam decimal. O código assume centavos e concentra a
-  conversão em `toAppmaxValue`. Se estiver errado, R$14,90 vira R$1.490,00 ou
-  R$0,15. O procedimento de confirmação está em
-  [implantacao.md, item 3.5](implantacao.md);
-- **a assinatura exata do objeto global do Appmax JS não está confirmada.** A
-  documentação define os requisitos (arquivo do script, externalId, nomes exatos
-  dos campos, retorno `{ token }`) mas não publica a forma do objeto no
-  `window`. `resolveAppmax`, em `src/lib/payments/appmax-browser.ts`, aceita as
-  formas plausíveis e, se nenhuma servir, lança um erro que diz o que encontrou
-  — é o único ponto do projeto que depende disso;
-- **a rota de cancelamento na Appmax está deduzida.**
-  `POST /v1/subscriptions/{id}/cancel` segue o padrão da API, mas a documentação
-  descreve o cancelamento só pelos eventos. Se der 404, o cancelamento local
-  continua funcionando, então ninguém fica preso na assinatura;
-- o fluxo de cobrança não foi exercitado nem em sandbox;
-- a autenticação pela interface, com e-mail de confirmação, não foi exercitada
-  ponta a ponta.
+- **nenhuma chamada real à API da Cakto.** O cliente em
+  `src/lib/payments/cakto.ts` e o script `scripts/cakto-preparar.mjs` foram
+  escritos contra a documentação pública, não contra a API em execução. A Cakto
+  **não tem sandbox**: não existe forma de exercitar uma cobrança sem cobrar
+  alguém de verdade. O roteiro de conferência, com o gasto mínimo possível,
+  está em [implantacao.md, item 3.6](implantacao.md);
+- **os valores vão em reais, como string decimal** (`"14.90"`), conforme a
+  documentação, e a conversão está concentrada em `toCaktoAmount`. Como não há
+  sandbox, a primeira conferência é visual: abrir a oferta no painel da Cakto e
+  ver se diz R$ 14,90 antes de divulgar o link;
+- a verificação de assinatura do webhook foi escrita conforme o exemplo oficial
+  (HMAC sobre `{timestamp}.{corpo cru}`, header `v1=<hex>`, tolerância de 5
+  minutos), mas **não foi exercitada contra uma entrega real da Cakto**. A
+  versão anterior desta rota, para outro provedor, tinha essa verificação
+  testada por HTTP; esses testes não se transferem, porque a fórmula mudou.
 
 O roteiro de verificação está em [implantacao.md](implantacao.md).

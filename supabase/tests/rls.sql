@@ -182,6 +182,61 @@ begin
 end $$;
 rollback;
 
+-- === checkout_intents — a intenção não pode ser forjada ======================
+-- O checkout hospedado da Cakto não tem metadata, então a ligação entre o
+-- pagamento e a família é uma linha desta tabela, criada pelo servidor. Se o
+-- usuário logado pudesse inserir ou alterar uma linha aqui, ele criaria uma
+-- intenção para o plano Premium e a teria confirmada sem pagar nada. A trava
+-- não é a política de RLS: é a ausência do privilégio de tabela (0012).
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+do $$
+declare bloqueado boolean := false; fam uuid;
+begin
+  select family_id into fam from public.profiles where id = auth.uid();
+  begin
+    insert into public.checkout_intents (token, family_id, user_id, plan_id)
+    values ('forjado', fam, auth.uid(), 'premium');
+  exception when others then bloqueado := true;
+  end;
+  if not bloqueado then
+    raise exception 'FALHOU  usuário logado conseguiu criar uma intenção de checkout';
+  end if;
+  raise notice 'PASSOU  usuário logado NÃO cria intenção de checkout';
+end $$;
+rollback;
+
+-- A leitura das próprias intenções continua permitida (tela de assinatura).
+begin;
+set local role service_role;
+insert into public.checkout_intents (token, family_id, user_id, plan_id)
+select 'tok-teste-ana', p.family_id, p.id, 'premium'
+  from public.profiles p where p.id = '11111111-1111-1111-1111-111111111111';
+commit;
+
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+select pg_temp.assert((select count(*) from public.checkout_intents) = 1,
+  'Ana lê a própria intenção de checkout');
+rollback;
+
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+select pg_temp.assert((select count(*) from public.checkout_intents) = 0,
+  'Bruno não alcança a intenção de checkout da Ana');
+rollback;
+
+begin;
+set local role service_role;
+delete from public.checkout_intents;
+commit;
+
 -- === Como service_role (servidor / painel administrativo) ===================
 -- service_role tem BYPASSRLS. O que o impede de ler o diário de oração é a
 -- ausência do privilégio de tabela, concedida em 0005_grants.sql.
@@ -218,14 +273,14 @@ begin
 
   -- A assinatura gratuita criada no cadastro vira uma assinatura paga ativa.
   update public.subscriptions
-     set plan_id = 'individual', status = 'active', provider = 'appmax',
+     set plan_id = 'individual', status = 'active', provider = 'cakto',
          provider_order_id = '1001', provider_subscription_id = '2001'
    where family_id = fam;
 
   -- Inserir uma segunda linha viva para a mesma família tem de ser recusado.
   begin
     insert into public.subscriptions (family_id, user_id, plan_id, status, provider)
-    values (fam, usr, 'family', 'pending', 'appmax');
+    values (fam, usr, 'family', 'pending', 'cakto');
   exception when unique_violation then recusado := true;
   end;
 

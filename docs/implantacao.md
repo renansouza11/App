@@ -19,7 +19,7 @@ Três coisas, nesta ordem. Leva uns 15 minutos.
    Configuration**) e ajuste Site URL e Redirect URL, e corrija
    `NEXT_PUBLIC_SITE_URL` na Vercel.
 
-Sem `GEMINI_API_KEY` e sem as chaves da Appmax o aplicativo sobe e funciona: a
+Sem `GEMINI_API_KEY` e sem as chaves da Cakto o aplicativo sobe e funciona: a
 geração por IA responde 503 com aviso na tela, e a assinatura paga fica
 indisponível. Nada é simulado. Configure-os depois, nas seções 2 e 3.
 
@@ -92,196 +92,179 @@ verificadas no servidor antes de cada chamada.
 
 ---
 
-## 3. Appmax (pagamentos e assinaturas)
+## 3. Cakto (pagamentos e assinaturas)
 
-> **Leia isto antes de prometer PIX recorrente.** A Appmax cobra PIX, boleto e
-> cartão, mas **recorrência só existe no cartão de crédito**: as retentativas de
-> renovação são de cartão e o endpoint de troca de forma de pagamento "troca
-> apenas entre cartões de crédito". O primeiro pagamento até pode ser em PIX, a
-> renovação não. O SELAH, por isso, cobra a assinatura no cartão.
+> **Leia isto antes de qualquer coisa: a Cakto não tem ambiente de testes.**
+> Não existe sandbox na API pública. Toda cobrança feita com estas credenciais é
+> dinheiro real, no cartão de uma pessoa real. Foi por causa disso que o SELAH
+> usa **checkout hospedado** — a página de pagamento é da Cakto, e o pouco que
+> podemos exercitar sem cobrar ninguém (criar produto, conferir link, receber
+> webhook) é exatamente o que podemos conferir.
+
+O que o checkout hospedado muda, em uma frase: **o SELAH deixou de ver cartão,
+CPF e telefone.** O assinante clica em "Assinar", é levado para
+`pay.cakto.com.br/{oferta}` e informa tudo lá. Isso tira o projeto do escopo
+PCI-DSS e atende a regra de não pedir dado pessoal desnecessário.
 
 ### 3.1 Credenciais
 
-1. No painel da Appmax, menu **API** (fica logo abaixo de "Aplicativos"), aba
-   **Credenciais**. Peça credenciais de **merchant** — as de "app" devolvem 401
-   nas rotas transacionais.
-2. Copie `client_id` e `client_secret` → `APPMAX_CLIENT_ID` e
-   `APPMAX_CLIENT_SECRET`. **O `client_secret` é mostrado uma única vez.**
-3. Mantenha `APPMAX_ENV=sandbox` e `NEXT_PUBLIC_APPMAX_ENV=sandbox` até ter
-   feito os testes de 3.5. Produção é só quando `APPMAX_ENV=production`.
-4. Copie o **externalId** da loja → `NEXT_PUBLIC_APPMAX_EXTERNAL_ID`. Esse vai
-   para o navegador de propósito: é o Appmax JS que usa.
+1. No painel da Cakto: **Integrações → API pública → criar aplicação**.
+2. Copie `client_id` e `client_secret` → `CAKTO_CLIENT_ID` e
+   `CAKTO_CLIENT_SECRET`. **O `client_secret` é mostrado uma única vez.**
+3. Marque os escopos **um a um**: `products`, `offers`, `orders`,
+   `subscriptions`, `webhooks`. Na Cakto os escopos **não são herdados** de um
+   escopo `write` genérico — faltando um, a chamada correspondente devolve 403.
 
-A autenticação é OAuth2 `client_credentials`: o token vale 1 hora e **não há
-refresh token**. O cliente em `src/lib/payments/appmax.ts` guarda o token em
-memória com um minuto de folga e pede outro quando expira.
+A autenticação é OAuth2 `client_credentials`. O token vale **10 horas**
+(`expires_in: 36000`) e **não existe endpoint de renovação**: pede-se outro. O
+cliente em `src/lib/payments/cakto.ts` guarda o token em memória com cinco
+minutos de folga e, se ainda assim levar 401, pede um novo e repete a chamada
+uma vez.
 
-### 3.2 Webhook
+### 3.2 Produtos e ofertas — o link de pagamento
 
-1. Na página do app, seção **Configuration**, cadastre a URL:
+**Não existe endpoint de "criar checkout" na Cakto.** O link de pagamento é a
+oferta de um produto: `https://pay.cakto.com.br/{id_da_oferta}`. Criar um
+produto gera a oferta padrão dele.
+
+Então cada plano pago precisa de um produto lá e do id da oferta aqui, na coluna
+`plans.provider_offer_id`. O script faz isso:
+
+```bash
+npm run cakto:preparar              # ensaio: mostra o que faria, não cria nada
+npm run cakto:preparar -- --aplicar # cria de verdade na conta da Cakto
+```
+
+Ele pula planos que já têm `provider_offer_id`, então rodar de novo não duplica
+produto. Se preferir cadastrar pelo painel, grave os ids à mão:
+
+```sql
+update public.plans set provider_offer_id = 'ID_DA_OFERTA' where id = 'individual';
+update public.plans set provider_offer_id = 'ID_DA_OFERTA' where id = 'family';
+update public.plans set provider_offer_id = 'ID_DA_OFERTA' where id = 'premium';
+```
+
+Sem esse id, o botão "Assinar" responde **503 `offer_not_linked`** e diz que o
+plano ainda não está disponível — em vez de mandar a pessoa para uma página
+quebrada.
+
+> **Confira o preço no painel da Cakto antes de divulgar qualquer link.** A API
+> recebe valores em **reais, como string decimal** (`"14.90"`), não em centavos.
+> A conversão está concentrada em `toCaktoAmount`. Como não há sandbox, a
+> primeira conferência é visual: abra a oferta e veja se diz R$ 14,90.
+
+### 3.3 Webhook
+
+1. No painel: **Integrações → Webhooks → cadastrar URL**
    `https://SEU_DOMINIO/api/pagamentos/webhook`
-2. Logo abaixo da URL, copie o **segredo** → `APPMAX_WEBHOOK_SECRET`. Também é
-   mostrado uma única vez.
-3. Conceda ao app as **permissões dos eventos** que você quer receber. A Appmax
-   só entrega o evento se o app tiver a permissão correspondente — sem ela o
-   evento simplesmente não chega, sem erro e sem aviso.
-
-   Os eventos que esta rota trata:
+2. Copie o **segredo** gerado → `CAKTO_WEBHOOK_SECRET`.
+3. Marque os eventos. Os que esta rota trata:
 
    | Grupo | Eventos |
    |---|---|
-   | Pagamento confirmado | `order_approved`, `order_paid`, `order_integrated`, `order_paid_by_pix`, `order_authorized`, `order_authorized_with_delay`, `payment_authorized_with_delay` |
-   | Cobrança recusada | `payment_not_authorized`, `order_refused_by_risk` |
-   | Dinheiro devolvido ou perdido | `order_refund`, `order_partial_refund`, `order_chargeback_lost` |
-   | Assinatura | `subscription_created`, `subscription_charge_success`, `subscription_charge_failed`, `subscription_paused`, `subscription_resumed`, `subscription_cancelation` |
+   | Libera acesso | `purchase_approved`, `subscription_created`, `subscription_renewed`, `subscription_late_recovered`, `subscription_resumed` |
+   | Cobrança em falta | `purchase_refused`, `subscription_renewal_refused`, `subscription_late`, `subscription_paused` |
+   | Fim do vínculo | `subscription_canceled` |
+   | Dinheiro de volta | `refund`, `chargeback` |
+   | Só auditoria | `subscription_renewal_pending`, `pix_gerado`, `boleto_gerado`, `pix_expirado`, `refund_requested`, `dispute_defense_requested`, `checkout_abandonment` |
 
-   `subscription_cancelation` tem um "l" só — é a grafia da documentação.
+   `subscription_paused` entra como `past_due`: o enum
+   `subscription_status` não tem `paused`, e `past_due` é a leitura honesta —
+   assinatura viva, cobrança pendente, acesso do período já pago preservado.
 
 **Ao rotar o segredo**, ponha o novo primeiro e deixe os dois separados por
-vírgula em `APPMAX_WEBHOOK_SECRET` por uns 20 minutos:
-`APPMAX_WEBHOOK_SECRET=novo,antigo`. Reentregas de eventos anteriores continuam
-assinadas com o segredo antigo, e a janela de reentrega vai até ~17 minutos.
-
-### 3.3 Produtos, para a renovação automática funcionar
-
-A criação de assinatura recorrente exige um produto do catálogo da Appmax
-(`products: [{ product_id, quantity }]`) — o preço da renovação vem de lá, não
-do nosso corpo de requisição. Então, **para cada plano pago**:
-
-1. Cadastre um produto no painel da Appmax com o valor mensal do plano.
-2. Grave o id dele na nossa tabela:
-
-```sql
-update public.plans set provider_product_id = 'ID_NA_APPMAX' where id = 'individual';
-update public.plans set provider_product_id = 'ID_NA_APPMAX' where id = 'family';
-update public.plans set provider_product_id = 'ID_NA_APPMAX' where id = 'premium';
-```
-
-Sem esse id a **primeira cobrança funciona e a recorrência não é criada**. Isso
-não passa em silêncio: o webhook grava `billing_type` como
-`CREDIT_CARD_SEM_RECORRENCIA`, registra o erro no log e notifica o assinante. Mas
-o resultado prático é um cliente que paga uma vez e não renova — confira antes de
-abrir ao público.
+vírgula por cerca de uma hora: `CAKTO_WEBHOOK_SECRET=novo,antigo`. Reenvios
+manuais de eventos antigos vêm assinados com o anterior.
 
 ### 3.4 Como o fluxo funciona
 
-Duas fases, porque na Appmax **"uma assinatura nasce de um pedido já aprovado"**:
+**Ida** (`POST /api/pagamentos/checkout`):
 
-**Fase 1 — checkout** (`POST /api/pagamentos/checkout`):
+1. A rota confere a sessão, acha o plano e o `provider_offer_id`.
+2. Gera um **token aleatório**, grava uma linha em `checkout_intents`
+   (família, usuário, plano) e devolve
+   `https://pay.cakto.com.br/{oferta}?callback={token}`.
+3. O navegador navega para lá. **Nenhuma linha em `subscriptions` é criada
+   nesta etapa** — ninguém pagou nada ainda.
 
-1. O navegador carrega o `appmax.min.js`, tokeniza o cartão e coleta o IP.
-   Número, validade e CVV vão do navegador direto para a Appmax; o SELAH recebe
-   só um token. É o que mantém o projeto fora do escopo PCI-DSS.
-2. O servidor cria o cliente (`POST /v1/customers`), o pedido
-   (`POST /v1/orders`) e **grava a linha em `subscriptions` como `pending`**.
-3. Só então cobra (`POST /v1/payments/credit-card`).
+Por que o token: o checkout hospedado da Cakto **não tem campo de metadata**. O
+único parâmetro próprio que atravessa é `callback`, e ele volta no webhook. O
+token é aleatório, e não o `family_id`, porque a URL fica à vista do comprador e
+da Cakto; um id interno ali permitiria forjar um `callback` apontando para a
+família de outra pessoa.
 
-A linha entra no banco antes da cobrança de propósito: o webhook pode chegar em
-segundos e precisa achar a assinatura pelo `provider_order_id`. Se a gravação
-falha, nada é cobrado.
+**Volta** (webhook): a Cakto confirma a cobrança, a rota acha a intenção pelo
+token, cria ou atualiza a assinatura como `active` e marca a intenção como
+consumida. Renovações não têm `callback` — são resolvidas pelo
+`provider_subscription_id` ou pelo `provider_order_id` já gravados.
 
-Se o emissor pedir 3-D Secure, a resposta traz `challenge_url`; o assinante
-conclui a autenticação e o resultado chega por webhook como qualquer outro.
+### 3.5 O que a rota do webhook garante
 
-**Fase 2 — confirmação** (webhook): ao receber um evento de pedido pago, a rota
-relê o pedido na API, ativa a assinatura e **só aí** cria a recorrência
-(`POST /v1/subscriptions`).
-
-### 3.5 ⚠️ Confirme a unidade monetária antes de cobrar de alguém de verdade
-
-**Este é o risco aberto mais importante da integração.** A documentação da Appmax
-não declara a unidade de `unit_value`, `products_value`, `discount_value` e
-`shipping_value` em `POST /v1/orders`. O que existe:
-
-- `POST /v1/payment-link` declara **centavos** explicitamente ("o campo `value` é
-  informado em centavos e o mínimo aceito é 500");
-- os exemplos de `/v1/orders` usam inteiros (1350, 10050), compatíveis com
-  centavos — mas a prosa da própria página fala em reais e **não bate com os
-  próprios exemplos**;
-- os exemplos de assinatura usam decimal (`"freight_value": 19.9`).
-
-O código assume **centavos**, por ser a única unidade documentada na plataforma, e
-concentra a conversão em `toAppmaxValue`, em `src/lib/payments/appmax.ts`. Se a
-suposição estiver errada, um plano de R$14,90 vira R$1.490,00 ou R$0,15.
-
-**Como confirmar, no sandbox:**
-
-1. Faça um checkout do plano Individual (R$14,90) com o cartão de teste
-   `4000000000000010`.
-2. Consulte o pedido: `GET /v1/orders/{order_id}`.
-3. Compare o `total`. Se vier `14.9`, está certo. Se vier `1490` e o painel
-   mostrar R$1.490,00, troque `toAppmaxValue` para dividir por 100 — é o único
-   lugar a mudar.
-
-Até que isso esteja conferido, **não ponha `APPMAX_ENV=production`.**
-
-### 3.6 Teste de ponta a ponta antes de abrir ao público
-
-No sandbox, PIX e boleto são aprovados sozinhos cerca de 5 segundos depois de
-gerados; o cartão depende do número usado. Cartões de teste:
-`4000000000000010` aprova, `4000000000000002` recusa. Com CPF `40827365144` (ou
-CNPJ `40827365000109`) o pedido **fica pendente** de propósito — serve para
-testar o caminho de "aguardando".
-
-1. **Unidade monetária** — o item 3.5. Faça este primeiro.
-2. **Appmax JS** — se o checkout falhar com "não expôs um objeto conhecido no
-   window" ou "não devolveu o IP da sessão", ajuste `resolveAppmax` em
-   `src/lib/payments/appmax-browser.ts`. A documentação define os requisitos (o
-   arquivo do script, o externalId, os nomes exatos dos campos, o retorno
-   `{ token }`) mas não publica a assinatura exata do objeto global, então essa
-   é a única função do projeto que depende disso.
-3. **Aprovação** — assine com `4000000000000010` e confirme que
-   `subscriptions.status` passa de `pending` para `active`, que
-   `current_period_end` ficou um mês à frente e que apareceu uma linha em
-   `payment_events` com `processed_at`.
-4. **Recorrência** — confirme que `provider_subscription_id` foi preenchido. Se
-   ficou nulo e `billing_type` virou `CREDIT_CARD_SEM_RECORRENCIA`, falta o
-   `provider_product_id` do item 3.3.
-5. **Recusa** — assine com `4000000000000002` e confirme que o acesso **não** é
-   liberado.
-6. **Idempotência** — reenvie a mesma notificação pelo painel e confirme que
-   **nada muda**.
-7. **Cancelamento** — cancele pelo aplicativo e confirme `status = canceled`.
-   **Confirme também o formato da chamada**: `POST /v1/subscriptions/{id}/cancel`
-   está deduzido do padrão da API; a documentação descreve o cancelamento pelos
-   eventos (`subscription_cancelation`, com `origin` incluindo `api-v4`) mas não
-   publica a rota. Se der 404, corrija `cancelSubscription` em
-   `src/lib/payments/appmax.ts` — o cancelamento local continua funcionando de
-   qualquer forma, então ninguém fica preso na assinatura.
-
-### 3.7 O que a rota do webhook garante
-
-- responde `GET` com `{ok: true}`, para você conferir a URL no navegador;
+- responde `GET` com `{ok: true}`, para conferir a URL no navegador;
 - **recusa `POST` com 401 se a assinatura HMAC não conferir.** A fórmula é
-  `hex(HMAC-SHA256(segredo, corpo cru))`, conferida com comparação de tempo
-  constante sobre o corpo exatamente como chegou;
-- responde **503 se `APPMAX_WEBHOOK_SECRET` não estiver definido**, em vez de
-  aceitar tudo. Um webhook sem verificação seria um endpoint público capaz de
-  liberar acesso pago;
-- devolve **502 sem marcar o evento como processado** quando a releitura do
-  pedido falha ou o banco está indisponível. A Appmax reentrega 4 vezes (na
-  hora, +10s, +100s, +1000s), e é melhor reprocessar depois do que decidir
-  acesso sem saber o estado real — ou dar um pagamento por resolvido sem ter
-  gravado nada;
-- grava cada evento em `payment_events` com `event_id` único, nas chaves que a
-  própria Appmax sugere (`order_id + event`; `event + subscription_id +
-  order_id`), de modo que uma reentrega não libera acesso duas vezes;
-- **relê o pedido na API antes de liberar acesso.** A assinatura HMAC prova que
-  a mensagem é da Appmax, não que o estado atual do pedido ainda é aquele: a
-  ordem de entrega dos eventos não é garantida e um estorno pode já ter
-  acontecido;
-- nunca encurta um período já concedido ao estender a renovação.
+  `HMAC-SHA256(segredo, "{timestamp}.{corpo cru}")`, comparada em tempo
+  constante com `X-Cakto-Signature: v1=<hex>`, com tolerância de 5 minutos sobre
+  `X-Cakto-Timestamp`;
+- **ignora o campo `secret` do corpo.** Ele vem no payload, mas conferir o corpo
+  contra si mesmo não prova origem nenhuma — quem forja o corpo forja o campo;
+- responde **503 se `CAKTO_WEBHOOK_SECRET` não estiver definido**, em vez de
+  aceitar tudo;
+- **não guarda os dados pessoais do comprador.** Antes de gravar em
+  `payment_events`, remove o `secret` (é credencial) e o bloco `customer` (nome,
+  e-mail, CPF, telefone), guardando só um id. Esses dados ficam no painel da
+  Cakto, que é a fonte;
+- grava cada evento com `event_id = cakto:{evento}:{data.id}` e **só marca
+  `processed_at` no fim**, depois do efeito;
+- nunca encurta um período já concedido.
 
-> **O acesso pago só é liberado pelo webhook.** A tela de checkout nunca promove
-> a assinatura. Se o webhook não estiver configurado, o pagamento acontece no
-> provedor e o acesso não é liberado — é o modo de falhar certo.
+> **O acesso pago só é liberado pelo webhook.** A tela nunca promove a
+> assinatura. Sem webhook configurado, o pagamento acontece na Cakto e o acesso
+> não é liberado — é o modo de falhar certo.
 
-**Sobre o prazo de 5 segundos:** a Appmax espera 200 em até 5 segundos e sugere
-responder antes de processar. Uma rota serverless não pode fazer isso com
-garantia — a execução é encerrada junto com a resposta. Então processamos antes
-de responder e mantemos o caminho curto. Se estourar, a reentrega resolve: tudo
-aqui é idempotente, e a criação da recorrência é protegida pelo
-`provider_subscription_id` já gravado.
+**Sobre a reentrega — leia com atenção:** a Cakto **não reentrega uma resposta
+não-2xx**. A retentativa automática (até 5 vezes: 5s, 1min, 2min30s, 6min,
+30min) só acontece quando a entrega falha **antes da resposta** — rede ou
+timeout. Um 500 nosso é uma confirmação de pagamento perdida até alguém reenviar
+à mão pelo painel (`POST /public_api/webhook/event_resend/{id}/`).
+
+Duas consequências, ambas no código:
+
+1. `processed_at` fica nulo quando o processamento falha, de propósito — assim o
+   reenvio manual **reprocessa** em vez de ser descartado como repetido;
+2. o caminho é curto e sem chamada de rede: a Cakto corta a conexão em **8
+   segundos**.
+
+### 3.6 Roteiro de conferência (sem sandbox, com cuidado)
+
+Não há como testar cobrança sem cobrar. O roteiro abaixo gasta o mínimo:
+
+1. **Credenciais** — `npm run cakto:preparar` (ensaio). Se autenticar e listar
+   os planos, `client_id`/`client_secret` e escopos estão certos.
+2. **Produtos** — `npm run cakto:preparar -- --aplicar`. Abra cada link no
+   painel e **confira o preço**: R$ 14,90, R$ 24,90, R$ 34,90.
+3. **Webhook, antes de qualquer cobrança** — abra
+   `https://SEU_DOMINIO/api/pagamentos/webhook` no navegador: deve responder
+   `{"ok":true,"provider":"cakto","segredoConfigurado":true}`. Se
+   `segredoConfigurado` for `false`, falta `CAKTO_WEBHOOK_SECRET` e **nenhum
+   pagamento será confirmado**.
+4. **Uma assinatura de verdade, a mais barata** — assine o plano Individual
+   (R$ 14,90) com um cartão seu. Confirme, no banco:
+   - `checkout_intents` ganhou uma linha e depois ficou com `consumed_at`;
+   - `subscriptions` tem uma linha `active`, com `provider_subscription_id`
+     preenchido e `current_period_end` um mês à frente;
+   - `payment_events` tem a linha com `processed_at` — e **sem** nome, e-mail ou
+     CPF dentro de `payload`.
+5. **Idempotência** — reenvie o mesmo evento pelo painel e confirme que nada
+   muda.
+6. **Cancelamento** — cancele pelo aplicativo. Confirme `status = canceled` no
+   banco, que a assinatura sumiu da Cakto, e que o acesso **continua** até
+   `current_period_end` (é o que a tela promete).
+7. **Estorno** — peça o estorno dessa cobrança no painel da Cakto. Confirme que
+   o acesso cai na hora, porque o período deixou de estar pago.
+
+> Alterar valor, periodicidade ou plano de uma assinatura **não é suportado pela
+> API pública da Cakto** hoje (os endpoints de `PUT`/`DELETE` devolvem 405). A
+> troca de plano no SELAH, por isso, passa por um novo checkout.
 
 ## 4. Vercel
 
@@ -300,19 +283,20 @@ aqui é idempotente, e a criação da recorrência é protegida pelo
    | `NEXT_PUBLIC_SITE_URL` | a URL pública do deploy | sim | todos |
    | `GEMINI_API_KEY` | aistudio.google.com/apikey | não | Production, Preview |
    | `GEMINI_MODEL` | opcional; padrão `gemini-2.0-flash` | não | Production, Preview |
-   | `APPMAX_CLIENT_ID` | Appmax → API → Credenciais (merchant) | não | Production, Preview |
-   | `APPMAX_CLIENT_SECRET` | idem; mostrado uma única vez | não | Production, Preview |
-   | `APPMAX_ENV` | `sandbox` ou `production` | não | Production, Preview |
-   | `APPMAX_WEBHOOK_SECRET` | página do app → Configuration | não; **sem ele o webhook responde 503** | Production, Preview |
-   | `NEXT_PUBLIC_APPMAX_EXTERNAL_ID` | externalId da loja | não | todos |
-   | `NEXT_PUBLIC_APPMAX_ENV` | `sandbox` ou `production`; igual a `APPMAX_ENV` | não | todos |
+   | `CAKTO_CLIENT_ID` | Cakto → Integrações → API pública | não | Production, Preview |
+   | `CAKTO_CLIENT_SECRET` | idem; mostrado uma única vez | não | Production, Preview |
+   | `CAKTO_WEBHOOK_SECRET` | Cakto → Integrações → Webhooks | não; **sem ele o webhook responde 503** | Production, Preview |
+   | `CAKTO_WEBHOOK_TOLERANCE_SECONDS` | opcional; padrão 300 | não | Production, Preview |
+
+   Não há variável pública de pagamento: com checkout hospedado, o navegador
+   não fala com a processadora.
 
    Faltando as duas primeiras, toda rota redireciona para
    `/configuracao-necessaria` em vez de quebrar — é o modo de falhar certo, e
    serve de verificação de que as variáveis chegaram.
 3. `NEXT_PUBLIC_SITE_URL` precisa bater com o domínio real, senão os links de
    confirmação de e-mail e o retorno do checkout apontam para o lugar errado.
-4. Depois do primeiro deploy, volte ao Supabase e à Appmax e atualize as URLs
+4. Depois do primeiro deploy, volte ao Supabase e à Cakto e atualize as URLs
    de callback e de webhook para o domínio definitivo.
 
 ---

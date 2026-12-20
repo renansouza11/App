@@ -34,7 +34,28 @@ export const getSessionContext = cache(async (): Promise<SessionContext | null> 
        * todo assinante aparecer como gratuito.
        */
       .select('*, plan:plans!subscriptions_plan_id_fkey(*)')
-      .in('status', ['active', 'trialing', 'past_due', 'pending'])
+      /*
+       * `canceled` entra na busca de propósito, com uma condição.
+       *
+       * Cancelar não devolve dinheiro: quem cancela no dia 3 pagou o mês
+       * inteiro. A tela de cancelamento promete, com todas as letras, que "seu
+       * acesso continua até o fim do período já pago" — e enquanto este filtro
+       * era só ('active','trialing','past_due','pending') a promessa era falsa:
+       * a linha saía da consulta no instante do cancelamento e o assinante
+       * caía para o plano gratuito na mesma hora, tendo pago pelo mês.
+       *
+       * Tirar acesso já pago porque a pessoa cancelou é cobrar um pedágio pela
+       * saída. O projeto proíbe pressionar quem quer cancelar; isto é a mesma
+       * coisa, feita pelo banco de dados em vez de por uma mensagem.
+       *
+       * Então: enquanto o período pago não terminou, a assinatura cancelada
+       * continua valendo. Depois disso ela some sozinha, sem rotina de
+       * limpeza, porque a condição deixa de ser satisfeita.
+       */
+      .or(
+        `status.in.(active,trialing,past_due,pending),` +
+          `and(status.eq.canceled,current_period_end.gt.${new Date().toISOString()})`,
+      )
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),

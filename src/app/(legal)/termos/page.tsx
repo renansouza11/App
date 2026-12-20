@@ -67,8 +67,9 @@ export default function TermsPage() {
           informados na página de planos.
         </li>
         <li>
-          O processamento dos pagamentos é feito pelo provedor Appmax. Os dados do cartão são enviados pelo seu
-          navegador diretamente a ele; o SELAH não recebe nem armazena o número do cartão.
+          O processamento dos pagamentos é feito pela Cakto, em página própria dela. Ao assinar, você é levado ao
+          ambiente de pagamento da Cakto e informa ali os dados da compra. O SELAH não recebe, não processa e não
+          armazena número de cartão, CPF ou telefone.
         </li>
         <li>
           O acesso ao plano pago é liberado somente após a confirmação do pagamento pelo provedor — e não a partir da

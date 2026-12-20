@@ -69,10 +69,15 @@ export default function PrivacyPage() {
       <h3>Dados de pagamento</h3>
       <ul>
         <li>
-          são tratados pelo provedor Appmax. O número do cartão, a validade e o código de segurança vão do seu
-          navegador direto para ele e não passam pelos nossos servidores. Informamos a ele seu nome, e-mail, CPF,
-          telefone e o endereço de IP da sessão, exigidos para a cobrança, e recebemos de volta apenas os
-          identificadores do pedido e da assinatura, o status e as datas de cobrança.
+          são tratados pela Cakto, em página própria dela. O pagamento acontece fora do SELAH: cartão, CPF, telefone
+          e endereço são informados por você diretamente à Cakto e não passam pelos nossos servidores. Não enviamos
+          nenhum dado seu a ela — apenas o identificador do plano escolhido e um código aleatório, que serve só para
+          ligar a compra à sua conta.
+        </li>
+        <li>
+          De volta, recebemos a confirmação da cobrança. Guardamos dela os identificadores do pedido e da assinatura,
+          o status, os valores, as datas e o meio de pagamento. Os dados pessoais do comprador que vêm nessa
+          confirmação são descartados antes de qualquer gravação: eles ficam apenas no painel da Cakto.
         </li>
       </ul>
 
@@ -119,7 +124,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Supabase</strong> — banco de dados e autenticação;</li>
         <li><strong>Vercel</strong> — hospedagem da aplicação;</li>
-        <li><strong>Appmax</strong> — processamento de pagamentos;</li>
+        <li><strong>Cakto</strong> — processamento de pagamentos;</li>
         <li><strong>Google</strong> — API de inteligência artificial, nos limites descritos no item 5.</li>
       </ul>
       <p>
